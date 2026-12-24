@@ -295,6 +295,60 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 
 		}
 
+		// Characters that no rule tells apart share a class, so that states need one transition per class
+		const classOf = new Uint16Array(65537);
+		const classSample: number[] = [];
+
+		{
+			const isBoundary = new Uint8Array(65538);
+			isBoundary[1] = 1;
+			for (let c = 0; c < transitionTableLength; c++) {
+				const first = transitionTable[c];
+				if (first <= 0) continue;
+				const isRange = transitionTable[c + 1] > 0;
+				isBoundary[first] = 1;
+				isBoundary[(isRange ? transitionTable[c + 1] : first) + 1] = 1;
+				c += isRange ? 2 : 1;
+			}
+			for (let code = 1; code < classOf.length; code++) {
+				if (isBoundary[code]) classSample.push(code);
+				classOf[code] = classSample.length - 1;
+			}
+		}
+
+		// Sets of table offsets are turned into states on first use and then reused.
+		// next: undefined - not computed yet, null - no transition
+		type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };
+
+		const MAX_STATES = 2000;
+		const states = new Map<string, State>();
+
+		const createState = (set: number[]): State => {
+			const key = set.join();
+			let state = states.get(key);
+			if (!state) {
+				state = {
+					set,
+					tokens: set.filter(a => Math.abs(a) >= transitionTableLength),
+					next: new Array(classSample.length).fill(undefined)
+				};
+				states.set(key, state);
+			}
+			return state;
+		}
+
+		let startState = createState(startSet);
+
+		const computeNext = (state: State, charClass: number): State | null => {
+			// some grammars have exponentially many states, start over instead of eating all the memory
+			if (states.size >= MAX_STATES) {
+				states.clear();
+				startState = createState(startSet);
+			}
+			const set = goto(state.set, classSample[charClass]);
+			return state.next[charClass] = set.length ? createState(set) : null;
+		}
+
 		class Lexer {
 			private offset = 0;
 			private inputLen = 0;
@@ -314,44 +368,31 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 
 				const { inputLen, inputStr, offset } = this;
 
-
-				let weHaveToken: any = undefined;
-				let start = [...startSet];
-
 				if (offset >= inputLen) return;
 
-				for (let c = offset; c <= inputLen; c++) {
+				let state = startState;
+				let tokens: number[] | undefined;
+				let end = offset;
 
-					let x: number[] = [];
-
-					if (c < inputLen) {
-						x = goto(start, inputStr.charCodeAt(c) + 1); // codes in the table are shifted by 1
-						const acceptable = x.filter(a => Math.abs(a) >= transitionTableLength);
-						if (acceptable.length) {
-							weHaveToken = [offset, c, ...acceptable];
-						}
+				for (let c = offset; c < inputLen; c++) {
+					const charClass = classOf[inputStr.charCodeAt(c) + 1]; // codes in the table are shifted by 1
+					let next = state.next[charClass];
+					if (next === undefined) next = computeNext(state, charClass);
+					if (next === null) break;
+					state = next;
+					if (state.tokens.length) {
+						tokens = state.tokens;
+						end = c + 1;
 					}
-
-					if (!x.length) {
-						
-						if (weHaveToken) {
-							this.offset = weHaveToken[1] + 1;
-							return [
-								...weHaveToken.slice(2),
-								inputStr.slice(weHaveToken[0], weHaveToken[1] + 1)
-							];
-						}
-						
-						else {
-							this.offset++;
-							return [Lexer.FRAG, inputStr[offset]]
-						}
-					}
-
-					start = x;
-
 				}
 
+				if (!tokens) {
+					this.offset++;
+					return [Lexer.FRAG, inputStr[offset]];
+				}
+
+				this.offset = end;
+				return [...tokens, inputStr.slice(offset, end)];
 
 			}
 
