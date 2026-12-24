@@ -90,7 +90,8 @@ const inverseRange = (values: any[]): any => {
 		if (range[0] > currentStart) {
 			inverseRanges.push([AST_RANGE, currentStart, range[0] - 1]);
 		}
-		currentStart = range[1] + 1
+		// ranges may overlap, so never move backwards
+		currentStart = Math.max(currentStart, range[1] + 1)
 	}
 
 	// Handle any remaining range at the end
@@ -182,13 +183,31 @@ const parseKleene = (...skipChars: string[]): any => {
 	return value
 }
 
-const parseAlternate = (...skipChars: string[]): any => {
+const parseConcat = (...skipChars: string[]): any => {
+	// "|" in operand position (nothing to the left of it) is a literal
 	let expression = parseKleene(...skipChars);
+	if (!expression) return;
+	while (inputStr[offset] !== '|') {
+		const right = parseKleene(...skipChars);
+		if (!right) break;
+		if (expression[0] !== AST_CONCAT) {
+			expression = [AST_CONCAT, expression, right];
+		} else {
+			expression.push(right);
+		}
+	}
+	return expression
+}
+
+// "|" binds weaker than concatenation: ab|c is (ab)|c
+const parseExpression = (...skipChars: string[]): any => {
+	let expression = parseConcat(...skipChars);
 	if (!expression) return;
 	while (nextCharIs('|')) {
 
-		const right = parseKleene(...skipChars);
+		const right = parseConcat(...skipChars);
 
+		// trailing "|" is a literal
 		if (!right) {
 			expression = [AST_CONCAT, expression, [AST_RANGE, 124, 124]]
 			break;
@@ -197,23 +216,8 @@ const parseAlternate = (...skipChars: string[]): any => {
 		if (expression[0] !== AST_ALTERNATE) {
 			expression = [AST_ALTERNATE, expression];
 		}
-		
-		expression.push(right)
-	}
-	return expression
-}
 
-const parseExpression = (...skipChars: string[]): any => {
-	let expression = parseAlternate(...skipChars);
-	if (!expression) return;
-	for (;;) {
-		const right = parseAlternate(...skipChars)
-		if (!right) break;
-		if (expression[0] !== AST_CONCAT) {
-			expression = [AST_CONCAT, expression, right];
-		} else {
-			expression.push(right);
-		}
+		expression.push(right)
 	}
 	return expression
 }

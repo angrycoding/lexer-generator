@@ -44,7 +44,7 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 					const hasMatch = t.slice(1).some(x => x.toUpperCase() === match);
 					if (hasMatch) return t[0];
 				}).filter(Boolean)[0]
-				return (regexp ? regexp : value);
+				return (regexp ? `(${regexp})` : value);
 			})
 
 			const ast = parseRegExp(expression)
@@ -130,6 +130,8 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 				if (mappings[lastItem]) {
 					item[item.length - 1] = mappings[lastItem];
 				}
+				// 0 terminates a state in the table, so char codes are stored shifted by 1
+				for (let i = 0; i < item.length - 1; i++) item[i]++;
 			} else if (mappings[item]) {
 				item = mappings[item];
 			}
@@ -299,7 +301,7 @@ ${grammar.trim().replace(/[ \t]+/g, '')}
 					let x: number[] = [];
 
 					if (c < inputLen) {
-						x = goto(start, inputStr.charCodeAt(c));
+						x = goto(start, inputStr.charCodeAt(c) + 1); // codes in the table are shifted by 1
 						const acceptable = x.filter(a => Math.abs(a) >= transitionTableLength);
 						if (acceptable.length) {
 							weHaveToken = [offset, c, ...acceptable];
