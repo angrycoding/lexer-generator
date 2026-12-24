@@ -11,7 +11,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "runTests": "node runTests.ts",
+    "runTests": "node runTests.ts && node runGeneratorTests.ts",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build"
   },
