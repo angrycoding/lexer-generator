@@ -392,7 +392,9 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 				}
 
 				this.offset = end;
-				return [...tokens, inputStr.slice(offset, end)];
+				const text = inputStr.slice(offset, end);
+				// spreading is slow, and most tokens have just one name
+				return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
 
 			}
 
