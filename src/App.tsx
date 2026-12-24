@@ -34,6 +34,21 @@ type TransitionTable = {
 	errors: string[]
 };
 
+// Replaces {name} with the expression of that rule, following nested references.
+// Escaped characters and [...] classes are matched first so that they stay untouched.
+const expandReferences = (expression: string, rules: Map<string, string>, path: string[]): string => {
+	return expression.replace(/\\[^]|\[(?:\\[^]|[^\]\\])*\]|\{([^}]+)\}/g, (value: string, match?: string) => {
+		// not a reference, or a quantifier such as {2,3}
+		if (!match || !/^[a-z$_][a-z$_0-9]*$/i.test(match)) return value;
+		const name = match.toUpperCase();
+		const regexp = rules.get(name);
+		if (regexp === undefined) throw(`unknown rule {${match}}`);
+		if (!regexp) throw(`rule {${match}} is empty`);
+		if (path.includes(name)) throw(`recursive reference {${match}}`);
+		return `(${expandReferences(regexp, rules, [...path, name])})`;
+	});
+}
+
 const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): TransitionTable => {
 
 	const errors: string[] = [];
@@ -42,23 +57,18 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 
 	AST2NFA.reset();
 
+	const rules = new Map<string, string>();
 	for (const token of tokens) {
-		let [ expression, ...names ] = token.reverse();
+		for (const name of token.slice(0, -1)) {
+			if (!rules.has(name)) rules.set(name, token[token.length - 1]);
+		}
+	}
+
+	for (const token of tokens) {
+		const [ expression, ...names ] = token.reverse();
 		try {
-
-
-			expression = expression.replace(/\{([^}]+)\}/g, (value: any, match: string) => {
-				match = match.toUpperCase();
-				const regexp = tokens.map(t => {
-					const hasMatch = t.slice(1).some(x => x.toUpperCase() === match);
-					if (hasMatch) return t[0];
-				}).filter(Boolean)[0]
-				return (regexp ? `(${regexp})` : value);
-			})
-
 			if (!expression) throw("empty expression");
-
-			const ast = parseRegExp(expression)
+			const ast = parseRegExp(expandReferences(expression, rules, names))
 			AST2NFA(ast, 0, names.join(','), nfa);
 		} catch (e) {
 			errors.push(`${names.join(',')} := ${expression}: ${e instanceof Error ? e.message : e}`);
