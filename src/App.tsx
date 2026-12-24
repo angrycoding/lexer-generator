@@ -88,6 +88,8 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 		const x: any = {};
 
 		for (const stateId in nfa) {
+			// nothing can point to the start state: its offset is 0, which is the terminator
+			if (stateId === '0') continue;
 			const stateStr = JSON.stringify(nfa[stateId]);
 	
 			if (!x[stateStr]) {
@@ -110,14 +112,14 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 		}
 
 		for (const key in nfa) {
-			for (let item of nfa[key]) {
+			for (const [index, item] of Array.from(nfa[key].entries())) {
 				if (item instanceof Array) {
 					const lastItem = item[item.length - 1];
 					if (mappings[lastItem]) {
 						item[item.length - 1] = mappings[lastItem];
 					}
 				} else if (mappings[item]) {
-					nfa[key] = mappings[item];
+					nfa[key][index] = mappings[item];
 				}
 
 			}
