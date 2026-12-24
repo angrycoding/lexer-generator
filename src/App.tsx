@@ -235,7 +235,7 @@ const parseGrammar = (grammar: string): { code: string, errors: string[] } => {
 	const code = x(`
 
 /*
-${grammar.trim().replace(/[ \t]+/g, '')}
+${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the comment open; "\/" means the same as "/" in a grammar */}
 */
 
 		const transitionTable = new Int32Array(${JSON.stringify(table, null, '\t')});
