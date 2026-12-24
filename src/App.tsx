@@ -27,7 +27,16 @@ console.info(xLexer.nextToken())
 
 
 
-const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): number[] => {
+type TransitionTable = {
+	table: number[],
+	// token name -> id used for it in the table
+	ids: {[name: string]: number},
+	errors: string[]
+};
+
+const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): TransitionTable => {
+
+	const errors: string[] = [];
 
 	const nfa: {[key: string]: any[]} = {};
 
@@ -47,9 +56,13 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 				return (regexp ? `(${regexp})` : value);
 			})
 
+			if (!expression) throw("empty expression");
+
 			const ast = parseRegExp(expression)
 			AST2NFA(ast, 0, names.join(','), nfa);
-		} catch (e) {}
+		} catch (e) {
+			errors.push(`${names.join(',')} := ${expression}: ${e instanceof Error ? e.message : e}`);
+		}
 	}
 
 
@@ -155,7 +168,7 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 	}
 
 
-	return result.flat(Infinity);
+	return { table: result, ids: idMappigns, errors };
 }
 
 const closure = (transitionTable: number[], input: number[]) => {
@@ -184,7 +197,7 @@ const parseContents = () => {
 	return result;
 }
 
-const parseGrammar = (grammar: string) => {
+const parseGrammar = (grammar: string): { code: string, errors: string[] } => {
 
 	grammar = grammar.replace(/[ ]+/g, '');
 
@@ -203,10 +216,11 @@ const parseGrammar = (grammar: string) => {
 		}
 	}
 
-	const table = createTransitionTable(...result);
+	const { table, ids, errors } = createTransitionTable(...result);
 
-	let counter = 0;
-	return x(`
+	const names = Array.from(new Set(result.flatMap((token: any) => token.slice(1) as string[])));
+
+	const code = x(`
 
 /*
 ${grammar.trim().replace(/[ \t]+/g, '')}
@@ -276,9 +290,7 @@ ${grammar.trim().replace(/[ \t]+/g, '')}
 
 			static FRAG = -1;
 
-			${result.map((token: any) => {
-				return token.slice(1).map((t: any) => `static ${t} = ${-(table.length + counter++)};`)
-			}).flat(Infinity).join('\n')}
+			${names.filter(name => name in ids).map(name => `static ${name} = ${ids[name]};`).join('\n')}
 
 			init = (input: string) => {
 				this.offset = 0;
@@ -338,7 +350,8 @@ ${grammar.trim().replace(/[ \t]+/g, '')}
 
 	
 	`);
-	
+
+	return { code, errors };
 }
 
 // parseGrammar(`
@@ -350,11 +363,14 @@ ${grammar.trim().replace(/[ \t]+/g, '')}
 const App = () => {
 
 	const [ grammar, setGrammar ] = useState('');
+	const { code, errors } = parseGrammar(grammar);
 
-	
 	return <div style={{border: '1px solid red', position: 'fixed', inset: 0, display: 'flex'}}>
 		<textarea style={{flex: 1}} value={grammar} onChange={e => setGrammar(e.target.value)}></textarea>
-		<textarea readOnly style={{flex: 1, whiteSpace: 'pre', overflow: 'auto'}} value={parseGrammar(grammar)} />
+		<div style={{flex: 1, display: 'flex', flexDirection: 'column'}}>
+			{errors.length > 0 && <pre style={{margin: 0, padding: 8, color: 'red', whiteSpace: 'pre-wrap'}}>{errors.join('\n')}</pre>}
+			<textarea readOnly style={{flex: 1, whiteSpace: 'pre', overflow: 'auto'}} value={code} />
+		</div>
 	</div>;
 }
 
