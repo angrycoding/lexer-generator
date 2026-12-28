@@ -28,6 +28,15 @@ const loadSource = (file: string): any => {
 
 const { parseGrammar } = loadSource(path.join(root, 'src/generator'));
 
+// The generator reads grammars with a lexer made by itself, "yarn updateLexer" makes it anew
+const lexerFile = path.join(root, 'src/lexer.ts');
+const ownLexer = parseGrammar(fs.readFileSync(path.join(root, 'src/lexer.grammar'), 'utf8'));
+if (process.argv.includes('--update')) {
+	if (ownLexer.errors.length) throw new Error(ownLexer.errors.join('\n'));
+	fs.writeFileSync(lexerFile, ownLexer.code + '\n');
+	process.exit();
+}
+
 const createLexer = (grammar: string, patch = (code: string) => code) => {
 	const { code, errors } = parseGrammar(grammar);
 	return { Lexer: evaluate(patch(code), require).default, errors };
@@ -60,6 +69,9 @@ const check = (title: string, actual: any, expected: any) => {
 		console.info('FAILED', JSON.stringify(title), '\n  actual  ', JSON.stringify(actual), '\n  expected', JSON.stringify(expected));
 	}
 }
+
+check('src/lexer.ts is up to date', fs.readFileSync(lexerFile, 'utf8') === ownLexer.code + '\n', true);
+check('src/lexer.grammar errors', ownLexer.errors, []);
 
 const tokenCases: Array<[string, string, string[]]> = [
 	// wildcard and negated classes
@@ -98,6 +110,7 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['d := \\d\nx := {d}+\\.{d}+', '10.25', ['X:10.25']],
 	// blank lines, spaces, tabs and line endings
 	['\n\ta\t:= x\r\n \t \r\n  b , c := y z\r\rd:=w\n', 'xyzw', ['A:x', 'B+C:yz', 'D:w']],
+	['a,\tb\t:=\tx', 'x', ['A+B:x']],
 	// comments: only whole lines
 	['// numbers */ := {nope}\n//\na := \\d+\n\t // x := y\nb := //[^\\n]*', '12// x', ['A:12', 'B:// x']],
 	// ":=" inside of an expression

@@ -138,7 +138,7 @@ newline := \r\n|\r|\n
 3. The automaton is packed into a flat array of numbers and written out together with a small runtime ([src/generator.ts](src/generator.ts)).
 4. The runtime builds a deterministic automaton while it reads the text. Every state is computed once and then reused, and the number of kept states is limited.
 
-The grammar itself is read by [a lexer](src/lexer.ts) made with this generator.
+The grammar itself is read by [a lexer](src/lexer.ts) made with this generator from [its own grammar](src/lexer.grammar).
 
 ## Development
 
@@ -150,6 +150,7 @@ yarn start       # demo page with live reload
 yarn runTests    # all tests
 yarn typecheck   # check types
 yarn build       # build the demo page
+yarn updateLexer # make src/lexer.ts from src/lexer.grammar
 ```
 
 Every push to `main` is tested and then published to the [demo page](https://angrycoding.github.io/lexer-generator/).

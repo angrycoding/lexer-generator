@@ -15,7 +15,8 @@
     "start": "vite",
     "typecheck": "tsc --noEmit -p .",
     "build": "vite build",
-    "runTests": "node runTests.ts && node runGeneratorTests.ts"
+    "runTests": "node runTests.ts && node runGeneratorTests.ts",
+    "updateLexer": "node runGeneratorTests.ts --update"
   },
   "engines": {
     "node": ">=23.0.0"

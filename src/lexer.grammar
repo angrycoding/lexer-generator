@@ -1,0 +1,5 @@
+// Beginning of a rule, everything up to the expression: "name :=" or "name1, name2 :="
+// Run "yarn updateLexer" after changing this file
+space := [\x20\t]
+name := [a-zA-Z$_][a-zA-Z$_0-9]*
+id := {space}*{name}({space}*,{space}*{name})*{space}*:={space}*

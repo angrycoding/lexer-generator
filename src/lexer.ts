@@ -1,183 +1,195 @@
 /*
-space:=\s
-rawid:=[a-zA-Z$_][a-zA-Z$_0-9]*
-id,xyz:={space}*{rawid}({space}*,{space}*{rawid})*{space}*:={space}*
-newline:=[\r\n]+
+// Beginning of a rule, everything up to the expression: "name :=" or "name1, name2 :="
+// Run "yarn updateLexer" after changing this file
+space:=[\x20\t]
+name:=[a-zA-Z$_][a-zA-Z$_0-9]*
+id:={space}*{name}({space}*,{space}*{name})*{space}*:={space}*
 */
 
 const transitionTable = new Int32Array([
     -35,
-    32,
-    -170,
-    97,
-    122,
-    -20,
-    65,
-    90,
-    -20,
-    36,
-    -20,
-    95,
-    -20,
-    32,
-    -46,
-    13,
-    -164,
+    33,
+    -181,
     10,
-    -164,
+    -181,
+    98,
+    123,
+    -20,
+    66,
+    91,
+    -20,
+    37,
+    -20,
+    96,
+    -20,
+    33,
+    -46,
+    10,
+    -46,
     0,
-    -171,
-    97,
-    122,
+    -182,
+    98,
+    123,
     -20,
-    65,
-    90,
+    66,
+    91,
     -20,
-    36,
+    37,
     -20,
-    95,
+    96,
     -20,
-    48,
-    57,
+    49,
+    58,
     -20,
     0,
-    97,
-    122,
-    -50,
-    65,
-    90,
-    -50,
-    36,
-    -50,
-    95,
-    -50,
+    98,
+    123,
+    -59,
+    66,
+    91,
+    -59,
+    37,
+    -59,
+    96,
+    -59,
     0,
     -35,
-    32,
+    33,
+    -46,
+    10,
     -46,
     0,
-    -65,
-    97,
-    122,
-    -50,
-    65,
-    90,
-    -50,
-    36,
-    -50,
-    95,
-    -50,
-    48,
-    57,
-    -50,
-    0,
-    -70,
-    -79,
-    32,
-    -82,
-    0,
-    -153,
-    32,
-    -70,
-    0,
-    -70,
-    -116,
-    32,
-    -119,
-    0,
-    44,
-    -86,
-    0,
-    -79,
-    32,
-    -82,
-    0,
+    -74,
+    -87,
+    33,
     -90,
-    32,
-    -86,
-    0,
-    97,
-    122,
-    -101,
-    65,
-    90,
-    -101,
-    36,
-    -101,
-    95,
-    -101,
-    0,
-    -74,
-    97,
-    122,
-    -101,
-    65,
-    90,
-    -101,
-    36,
-    -101,
-    95,
-    -101,
-    48,
-    57,
-    -101,
-    0,
-    44,
-    -123,
-    0,
-    -116,
-    32,
-    -119,
-    0,
-    -127,
-    32,
-    -123,
-    0,
-    97,
-    122,
-    -138,
-    65,
-    90,
-    -138,
-    36,
-    -138,
-    95,
-    -138,
-    0,
-    -74,
-    97,
-    122,
-    -138,
-    65,
-    90,
-    -138,
-    36,
-    -138,
-    95,
-    -138,
-    48,
-    57,
-    -138,
-    0,
-    58,
-    -156,
-    0,
-    61,
-    -159,
-    0,
-    -172,
-    -173,
-    32,
-    -159,
-    0,
-    -174,
-    13,
-    -164,
     10,
-    -164,
+    -90,
+    0,
+    -52,
+    98,
+    123,
+    -59,
+    66,
+    91,
+    -59,
+    37,
+    -59,
+    96,
+    -59,
+    49,
+    58,
+    -59,
+    0,
+    -169,
+    33,
+    -74,
+    10,
+    -74,
+    0,
+    -74,
+    -128,
+    33,
+    -131,
+    10,
+    -131,
+    0,
+    45,
+    -96,
+    0,
+    -87,
+    33,
+    -90,
+    10,
+    -90,
+    0,
+    -102,
+    33,
+    -96,
+    10,
+    -96,
+    0,
+    98,
+    123,
+    -113,
+    66,
+    91,
+    -113,
+    37,
+    -113,
+    96,
+    -113,
+    0,
+    -80,
+    98,
+    123,
+    -113,
+    66,
+    91,
+    -113,
+    37,
+    -113,
+    96,
+    -113,
+    49,
+    58,
+    -113,
+    0,
+    45,
+    -137,
+    0,
+    -128,
+    33,
+    -131,
+    10,
+    -131,
+    0,
+    -143,
+    33,
+    -137,
+    10,
+    -137,
+    0,
+    98,
+    123,
+    -154,
+    66,
+    91,
+    -154,
+    37,
+    -154,
+    96,
+    -154,
+    0,
+    -80,
+    98,
+    123,
+    -154,
+    66,
+    91,
+    -154,
+    37,
+    -154,
+    96,
+    -154,
+    49,
+    58,
+    -154,
+    0,
+    59,
+    -172,
+    0,
+    62,
+    -175,
+    0,
+    -183,
+    33,
+    -175,
+    10,
+    -175,
     0
 ]);
-const transitionTableLength = 170;
+const transitionTableLength = 181;
 const startSet = [0, -35];
 
 const closure = (input: number[]) => {
@@ -231,6 +243,65 @@ const goto = (input: number[], code: number) => {
 
 }
 
+// Characters that no rule tells apart share a class, so that states need one transition per class
+const classOf = new Uint16Array(65537);
+const classSample: number[] = [];
+
+{
+    const isBoundary = new Uint8Array(65538);
+    isBoundary[1] = 1;
+    for (let c = 0; c < transitionTableLength; c++) {
+        const first = transitionTable[c];
+        if (first <= 0) continue;
+        const isRange = transitionTable[c + 1] > 0;
+        isBoundary[first] = 1;
+        isBoundary[(isRange ? transitionTable[c + 1] : first) + 1] = 1;
+        c += isRange ? 2 : 1;
+    }
+    for (let code = 1; code < classOf.length; code++) {
+        if (isBoundary[code]) classSample.push(code);
+        classOf[code] = classSample.length - 1;
+    }
+}
+
+// Sets of table offsets are turned into states on first use and then reused.
+// next: undefined - not computed yet, null - no transition
+type State = {
+    set: number[],
+    tokens: number[],
+    next: Array < State | null | undefined >
+};
+
+const MAX_STATES = 2000;
+const states = new Map < string,
+    State > ();
+
+const createState = (set: number[]): State => {
+    const key = set.join();
+    let state = states.get(key);
+    if (!state) {
+        state = {
+            set,
+            tokens: set.filter(a => Math.abs(a) >= transitionTableLength),
+            next: new Array(classSample.length).fill(undefined)
+        };
+        states.set(key, state);
+    }
+    return state;
+}
+
+let startState = createState(startSet);
+
+const computeNext = (state: State, charClass: number): State | null => {
+    // some grammars have exponentially many states, start over instead of eating all the memory
+    if (states.size >= MAX_STATES) {
+        states.clear();
+        startState = createState(startSet);
+    }
+    const set = goto(state.set, classSample[charClass]);
+    return state.next[charClass] = set.length ? createState(set) : null;
+}
+
 class Lexer {
     private offset = 0;
     private inputLen = 0;
@@ -238,11 +309,9 @@ class Lexer {
 
     static FRAG = -1;
 
-    static SPACE = -170;
-    static RAWID = -171;
-    static XYZ = -172;
-    static ID = -173;
-    static NEWLINE = -174;
+    static SPACE = -181;
+    static NAME = -182;
+    static ID = -183;
 
     init = (input: string) => {
         this.offset = 0;
@@ -258,42 +327,33 @@ class Lexer {
             offset
         } = this;
 
-
-        let weHaveToken: any = undefined;
-        let start = [...startSet];
-
         if (offset >= inputLen) return;
 
-        for (let c = offset; c <= inputLen; c++) {
+        let state = startState;
+        let tokens: number[] | undefined;
+        let end = offset;
 
-            let x: number[] = [];
-
-            if (c < inputLen) {
-                x = goto(start, inputStr.charCodeAt(c));
-                const acceptable = x.filter(a => Math.abs(a) >= transitionTableLength);
-                if (acceptable.length) {
-                    weHaveToken = [offset, c, ...acceptable];
-                }
+        for (let c = offset; c < inputLen; c++) {
+            const charClass = classOf[inputStr.charCodeAt(c) + 1]; // codes in the table are shifted by 1
+            let next = state.next[charClass];
+            if (next === undefined) next = computeNext(state, charClass);
+            if (next === null) break;
+            state = next;
+            if (state.tokens.length) {
+                tokens = state.tokens;
+                end = c + 1;
             }
-
-            if (!x.length) {
-
-                if (weHaveToken) {
-                    this.offset = weHaveToken[1] + 1;
-                    return [
-                        ...weHaveToken.slice(2),
-                        inputStr.slice(weHaveToken[0], weHaveToken[1] + 1)
-                    ];
-                } else {
-                    this.offset++;
-                    return [Lexer.FRAG, inputStr[offset]]
-                }
-            }
-
-            start = x;
-
         }
 
+        if (!tokens) {
+            this.offset++;
+            return [Lexer.FRAG, inputStr[offset]];
+        }
+
+        this.offset = end;
+        const text = inputStr.slice(offset, end);
+        // spreading is slow, and most tokens have just one name
+        return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
 
     }
 

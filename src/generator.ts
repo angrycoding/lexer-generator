@@ -171,10 +171,7 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 	grammar.split(/\r\n|\r|\n/).forEach((line, index) => {
 		if (!line.trim() || isComment(line)) return;
 
-		// the lexer knows only spaces, so tabs around the names are replaced
-		const rule = line.replace(/^[^:]*/, x => x.replace(/\t/g, ' '));
-
-		lexer.init(rule);
+		lexer.init(line);
 		const token: any[] = lexer.nextToken() || [];
 
 		// ID is everything up to the expression: "name :=" or "name1, name2 :="
@@ -191,7 +188,7 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 			return;
 		}
 
-		const contents = rule.slice(start.length).replace(/ /g, '');
+		const contents = line.slice(start.length).replace(/ /g, '');
 		// @ts-ignore
 		result.push([...names, contents]);
 	});
