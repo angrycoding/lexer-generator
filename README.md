@@ -131,6 +131,24 @@ indent := [\x20\t]+
 newline := \r\n|\r|\n
 ```
 
+## Speed
+
+Millions of characters per second, more is better:
+
+| Text | Generated lexer | [Chevrotain](https://github.com/Chevrotain/chevrotain) 13.7 | [Moo](https://github.com/no-context/moo) 0.5 |
+| --- | --- | --- | --- |
+| JSON | **33** | 28 | 11 |
+| Program code | **31** | 20 | 9 |
+
+Measured on texts of a million characters with Node.js 24, averages of two runs. All three split the texts into the same tokens. They do not do exactly the same work: Moo also counts lines and columns, Chevrotain records offsets, and the generated lexer returns only ids and text. Your grammar and computer will give other numbers, so run [the benchmark](benchmark/run.ts) yourself:
+
+```bash
+yarn install
+cd benchmark
+yarn install
+yarn start
+```
+
 ## How it works
 
 1. Each expression is parsed into a syntax tree ([src/re2ast](src/re2ast/index.ts)).

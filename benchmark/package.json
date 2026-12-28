@@ -1,0 +1,13 @@
+{
+  "name": "lexer-generator-benchmark",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "start": "node run.ts"
+  },
+  "dependencies": {
+    "chevrotain": "13.7.0",
+    "moo": "0.5.3"
+  }
+}
