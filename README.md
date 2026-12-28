@@ -158,3 +158,16 @@ const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
 ```
 
 Found a bug? [Open an issue](https://github.com/angrycoding/lexer-generator/issues) with the grammar and the text that show it.
+
+## Support the project
+
+If this project is useful to you, a star helps other people find it. You can also [sponsor me on GitHub](https://github.com/sponsors/angrycoding) ❤️ or donate in crypto:
+
+| Coin     | Network           | Address                                            |
+| -------- | ----------------- | -------------------------------------------------- |
+| **BTC**  | Bitcoin           | `bc1q9yqu9c3txnsc7jm485lpyn5a4fmjwz7p4ay8s8`       |
+| **ETH**  | Ethereum          | `0xdaA3D5D388A0E92FfaA76B72597F33e9D38E5783`       |
+| **USDT** | Ethereum (ERC-20) | `0xdaA3D5D388A0E92FfaA76B72597F33e9D38E5783`       |
+| **USDT** | TON               | `UQDQR5ZmeVGIUFZB0KB3BXJMso9G4ffAJt0zylQegt4F-cC1` |
+
+> ⚠️ Send each coin **only on the network listed**, or the funds may be lost. Please don't send NFTs.
