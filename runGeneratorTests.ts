@@ -148,6 +148,9 @@ const errorCases: Array<[string, string]> = [
 	['bad := a{bad}', 'recursive reference {bad}'],
 	['bad := a{3,2,1}', 'unexpected ,'],
 	['bad := a[^\\s\\S]', '[^...] matches nothing'],
+	['frag := a', 'the name FRAG is reserved'],
+	['bad, Frag := a', 'the name FRAG is reserved'],
+	['bad := {frag}', 'unknown rule {frag}'],
 	// lines that are not rules
 	...['bad', 'bad = a', 'bad : = a', ':= a', '1bad := a', 'not-bad := a', 'too bad := a', 'a, := a', '// bad := a'].map(
 		(line): [string, string] => [line, 'expected "name := expression"']

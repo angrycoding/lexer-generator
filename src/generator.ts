@@ -182,6 +182,12 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 
 		const start: string = token[token.length - 1];
 		const names = start.split(':')[0].split(',').map(x => x.trim().toUpperCase());
+		// the lexer already has FRAG for the characters that no rule matches
+		if (names.includes('FRAG')) {
+			syntaxErrors.push(`line ${index + 1}: ${line.trim()}: the name FRAG is reserved`);
+			return;
+		}
+
 		const contents = rule.slice(start.length).replace(/ /g, '');
 		// @ts-ignore
 		result.push([...names, contents]);

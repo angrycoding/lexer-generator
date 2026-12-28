@@ -85,7 +85,7 @@ number := {digit}+(\.{digit}+)?
 plus, operator := \+
 ```
 
-- A name consists of letters, digits, `_` and `$`, and does not start with a digit. Case does not matter. `FRAG` is reserved.
+- A name consists of letters, digits, `_` and `$`, and does not start with a digit. Case does not matter. `FRAG` is reserved, using it is an error.
 - `{digit}` inserts another rule. Rules can go in any order, but cannot refer to themselves.
 - Several names separated by commas give the token several ids.
 - **Spaces are ignored**, also inside of expressions. Write a space as `\x20`.
