@@ -98,6 +98,8 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['d := \\d\nx := {d}+\\.{d}+', '10.25', ['X:10.25']],
 	// blank lines, spaces, tabs and line endings
 	['\n\ta\t:= x\r\n \t \r\n  b , c := y z\r\rd:=w\n', 'xyzw', ['A:x', 'B+C:yz', 'D:w']],
+	// comments: only whole lines
+	['// numbers */ := {nope}\n//\na := \\d+\n\t // x := y\nb := //[^\\n]*', '12// x', ['A:12', 'B:// x']],
 	// ":=" inside of an expression
 	['x := a:=b', 'a:=b', ['X:a:=b']],
 	['num := [0-9.]+', '1.5x', ['NUM:1.5', 'FRAG:x']],
@@ -152,7 +154,7 @@ const errorCases: Array<[string, string]> = [
 	['bad, Frag := a', 'the name FRAG is reserved'],
 	['bad := {frag}', 'unknown rule {frag}'],
 	// lines that are not rules
-	...['bad', 'bad = a', 'bad : = a', ':= a', '1bad := a', 'not-bad := a', 'too bad := a', 'a, := a', '// bad := a'].map(
+	...['bad', 'bad = a', 'bad : = a', ':= a', '1bad := a', 'not-bad := a', 'too bad := a', 'a, := a'].map(
 		(line): [string, string] => [line, 'expected "name := expression"']
 	)
 ];
@@ -162,6 +164,12 @@ for (const [rule, message] of errorCases) {
 	check(`${rule} error`, errors.map((x: string) => x.endsWith(': ' + message)), [true]);
 	check(`${rule} others`, describe(Lexer, 'ab1'), ['ID:ab', 'NUM:1']);
 }
+
+check(
+	'comments in the header',
+	parseGrammar('// one  number\nx := \\d +').code.includes('/*\n// one  number\nx:=\\d+\n*/'),
+	true
+);
 
 check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors, [
 	'line 3: b = y: expected "name := expression"',

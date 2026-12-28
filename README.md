@@ -89,7 +89,7 @@ plus, operator := \+
 - `{digit}` inserts another rule. Rules can go in any order, but cannot refer to themselves.
 - Several names separated by commas give the token several ids.
 - **Spaces are ignored**, also inside of expressions. Write a space as `\x20`.
-- There are no comments.
+- A line that starts with `//` is a comment. It has to be a separate line: after `:=` the `//` is a part of the expression.
 
 ### Expressions
 

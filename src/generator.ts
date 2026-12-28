@@ -153,6 +153,9 @@ const closure = (transitionTable: number[], input: number[]) => {
 }
 const lexer = new Lexer()
 
+// Only a whole line can be a comment, "//" after ":=" is a part of the expression
+const isComment = (line: string) => line.trim().startsWith('//');
+
 type Options = {
 	// false: generate plain JavaScript
 	typescript?: boolean
@@ -166,7 +169,7 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 	const syntaxErrors: string[] = [];
 
 	grammar.split(/\r\n|\r|\n/).forEach((line, index) => {
-		if (!line.trim()) return;
+		if (!line.trim() || isComment(line)) return;
 
 		// the lexer knows only spaces, so tabs around the names are replaced
 		const rule = line.replace(/^[^:]*/, x => x.replace(/\t/g, ' '));
@@ -193,17 +196,22 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 		result.push([...names, contents]);
 	});
 
-	grammar = grammar.replace(/[ ]+/g, '');
-
 	const { table, ids, errors: ruleErrors } = createTransitionTable(...result);
 	const errors = [...syntaxErrors, ...ruleErrors];
 
 	const names = Array.from(new Set(result.flatMap((token: any) => token.slice(1) as string[])));
 
+	// goes to the header of the generated code
+	const description = grammar.trim().split(/\r\n|\r|\n/)
+		.map(line => isComment(line) ? line.trim() : line.replace(/[ \t]+/g, ''))
+		.join('\n')
+		// keep the header open; "\/" means the same as "/" in a grammar
+		.replace(/\*\//g, '*\\/');
+
 	const code = beautify(`
 
 /*
-${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the comment open; "\/" means the same as "/" in a grammar */}
+${description}
 */
 
 		const transitionTable = new Int32Array(${JSON.stringify(table, null, '\t')});
