@@ -59,7 +59,6 @@ const parseClassEscape = (): any[] | undefined => {
 const parseRange = (...skipChars: string[]) => {
 	let value = nextChar(...skipChars);
 	if (!value) return;
-	if (value === ".") return [AST_RANGE, 0, 65535];
 
 	if (value === "\\") {
 		value = nextChar();
@@ -177,6 +176,9 @@ const parseGroup = (...skipChars: string[]): any => {
 
 	const classRanges = parseClassEscape();
 	if (classRanges) return classRanges.length === 1 ? classRanges[0] : [AST_ALTERNATE, ...classRanges];
+
+	// only outside of [...], where it is a literal
+	if (nextCharIs('.')) return [AST_RANGE, 0, 65535];
 
 	return parseRange(...skipChars)
 }

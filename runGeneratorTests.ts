@@ -104,6 +104,7 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['\n\ta\t:= x\r\n \t \r\n  b , c := y z\r\rd:=w\n', 'xyzw', ['A:x', 'B+C:yz', 'D:w']],
 	// ":=" inside of an expression
 	['x := a:=b', 'a:=b', ['X:a:=b']],
+	['num := [0-9.]+', '1.5x', ['NUM:1.5', 'FRAG:x']],
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
@@ -120,9 +121,10 @@ for (const [grammar, input, expected] of tokenCases) {
 const allChars = Array.from({ length: 65536 }, (_, code) => String.fromCharCode(code)).join('');
 for (const expression of [
 	'\\d', '\\w', '\\s', '\\t', '[\\d]', '[\\w]', '[\\s]', '[\\t]', '[^\\d]', '[^\\w]', '[^\\s]', '[^\\t]',
-	'[\\w$-]', '[^\\s\\d,]', '[a-f\\d]', '[\\d-z]', '[a-\\d]', '[^a-\\s]', '[\\t-\\r]', '(\\d|\\s)'
+	'[\\w$-]', '[^\\s\\d,]', '[a-f\\d]', '[\\d-z]', '[a-\\d]', '[^a-\\s]', '[\\t-\\r]', '(\\d|\\s)',
+	'.', '[.]', '[^.]', '[+.]', '[+-.]', '[.-9]', '[^\\d.]'
 ]) {
-	const regexp = new RegExp(`^${expression}$`);
+	const regexp = new RegExp(`^${expression}$`, 's'); // the dot matches line breaks too
 	const { Lexer, errors } = createLexer(`x := ${expression}`);
 	const wrong = tokenize(Lexer, allChars).flatMap(([ id, text ], code) => (
 		text === allChars[code] && (id === Lexer.X) === regexp.test(text) ? [] : [code]
