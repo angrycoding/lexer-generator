@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [23, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # there is no lock file in the repository, so not "npm ci"
+      - run: npm install
+      - run: npx tsc --noEmit -p .
+      - run: npm run runTests
+      - run: npm run build
+        env:
+          # react-scripts fails on any lint warning when CI is true
+          CI: false

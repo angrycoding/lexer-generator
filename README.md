@@ -1,5 +1,7 @@
 # Lexer generator
 
+[![CI](https://github.com/angrycoding/lexer-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/angrycoding/lexer-generator/actions/workflows/ci.yml)
+
 Describe your tokens with regular expressions and get a lexer: one TypeScript or JavaScript file with no dependencies.
 
 **[Try it in the browser](https://angrycoding.github.io/lexer-generator/)**: edit a grammar, see the tokens as you type, download the result.
