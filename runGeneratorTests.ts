@@ -106,6 +106,9 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['x := a:=b', 'a:=b', ['X:a:=b']],
 	['num := [0-9.]+', '1.5x', ['NUM:1.5', 'FRAG:x']],
 	['word := \\S+', 'a-1 b', ['WORD:a-1', 'FRAG: ', 'WORD:b']],
+	// spaces are removed from the grammar, so a space is written as \x20
+	['space := [\\x20\\t]+\nnewline := [\\r\\n]+', ' \t\n ', ['SPACE: \t', 'NEWLINE:\n', 'SPACE: ']],
+	['x := \\x2', 'x2', ['X:x2']],
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
@@ -124,7 +127,8 @@ for (const expression of [
 	'\\d', '\\w', '\\s', '\\t', '[\\d]', '[\\w]', '[\\s]', '[\\t]', '[^\\d]', '[^\\w]', '[^\\s]', '[^\\t]',
 	'[\\w$-]', '[^\\s\\d,]', '[a-f\\d]', '[\\d-z]', '[a-\\d]', '[^a-\\s]', '[\\t-\\r]', '(\\d|\\s)',
 	'.', '[.]', '[^.]', '[+.]', '[+-.]', '[.-9]', '[^\\d.]',
-	'\\D', '\\W', '\\S', '[\\D]', '[^\\D]', '[^\\W]', '[^\\S]', '[\\s\\S]', '[\\W\\d]', '[^\\W\\d]', '[a-\\D]'
+	'\\D', '\\W', '\\S', '[\\D]', '[^\\D]', '[^\\W]', '[^\\S]', '[\\s\\S]', '[\\W\\d]', '[^\\W\\d]', '[a-\\D]',
+	'\\x20', '[\\x20\\t]', '[^\\x20]', '[\\x30-\\x39]', '\\xe9', '\\xE9', '\\x5d', '[\\x5d]'
 ]) {
 	const regexp = new RegExp(`^${expression}$`, 's'); // the dot matches line breaks too
 	const { Lexer, errors } = createLexer(`x := ${expression}`);

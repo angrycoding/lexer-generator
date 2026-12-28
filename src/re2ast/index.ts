@@ -67,6 +67,10 @@ const parseRange = (...skipChars: string[]) => {
 		if (!value) {
 			value = '\\';
 		}
+		else if (value === 'x' && /^[0-9a-f]{2}$/i.test(inputStr.slice(offset, offset + 2))) {
+			value = String.fromCharCode(parseInt(inputStr.slice(offset, offset + 2), 16));
+			offset += 2;
+		}
 		else if (value === 't') {
 			value = '\t'
 		}
