@@ -4,6 +4,7 @@ import path from 'node:path';
 import { evaluate, loadSource, require, root } from './loadSource.ts';
 
 const { parseGrammar } = loadSource(path.join(root, 'src/generator'));
+const { createAutomaton, describeRanges, walk } = loadSource(path.join(root, 'src/automaton'));
 
 // The generator reads grammars with a lexer made by itself, "yarn updateLexer" makes it anew
 const lexerFile = path.join(root, 'src/lexer.ts');
@@ -167,6 +168,35 @@ check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors,
 	'C := (: expression'
 ]);
 
+// automata for the demo page
+const automatonCases: Array<[string, string, number, string[]]> = [
+	['x := \\d+(\\.\\d+)?', 'X', 4, ['0 \\d 1', '1 \\d 1', '1 . 2', '2 \\d 3', '3 \\d 3']],
+	['x := {y}\ny := a|b', 'X', 2, ['0 ab 1']],
+	['x := a\nx := bc', 'X', 3, ['0 a 1', '0 b 2', '2 c 1']],
+	['x := "[^"]*"', 'X', 3, ['0 " 1', '1 not " 1', '1 " 2']],
+	['x := (a|b)*abb', 'X', 4, ['0 a 1', '0 b 0', '1 a 1', '1 b 2', '2 a 1', '2 b 3', '3 a 1', '3 b 0']]
+];
+
+for (const [grammar, name, count, edges] of automatonCases) {
+	const { automaton } = createAutomaton(grammar, name);
+	check(`automaton states ${grammar}`, automaton.accepting.length, count);
+	check(`automaton edges ${grammar}`, automaton.edges.map(({ from, to, ranges }: any) => (
+		`${from} ${describeRanges(ranges)} ${to}`
+	)).sort(), [...edges].sort());
+}
+
+check('automaton of a broken rule', createAutomaton('x := (a', 'X').error, 'X := (a: expected )');
+check('automaton with too many states', createAutomaton('x := (a|b)*a(a|b){12}', 'X').error, 'more than 200 states');
+check('labels', [
+	[[0, 65535]], [[97, 122]], [[32, 32], [9, 10]], [[48, 57], [65, 90], [95, 95], [97, 122]], [[0, 47], [58, 65535]], [[0, 9], [11, 65535]], [[0xd800, 0xdfff]]
+].map(describeRanges), ['any', 'a–z', '\\t\\n ␣', '\\w', '\\D', 'not \\n', '\\ud800–\\udfff']);
+
+{
+	const { automaton } = createAutomaton('x := \\d+(\\.\\d+)?', 'X');
+	check('walk', walk(automaton, '12.x'), { path: [0, 1, 1, 2], matched: 2 });
+	check('walk without a match', walk(automaton, 'x'), { path: [0], matched: 0 });
+}
+
 // random expressions must accept exactly the same strings as RegExp
 let seed = 1;
 const random = (max: number) => {
@@ -197,6 +227,14 @@ for (let i = 0; i < 300; i++) {
 		return (id === Lexer.X && text === word) !== regexp.test(word);
 	});
 	check(`random ${expression}`, wrong, []);
+
+	// the drawn automaton must find the same token as the lexer
+	const { automaton } = createAutomaton(`x := ${expression}`, 'X');
+	const different = words.filter(word => {
+		const [ id, text ] = tokenize(Lexer, word)[0];
+		return walk(automaton, word).matched !== (id === Lexer.X ? text.length : 0);
+	});
+	check(`automaton ${expression}`, different, []);
 }
 
 console.info(`${passed} passed, ${failed} failed`);

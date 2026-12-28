@@ -12,7 +12,7 @@ type TransitionTable = {
 
 // Replaces {name} with the expression of that rule, following nested references.
 // Escaped characters and [...] classes are matched first so that they stay untouched.
-const expandReferences = (expression: string, rules: Map<string, string>, path: string[]): string => {
+export const expandReferences = (expression: string, rules: Map<string, string>, path: string[]): string => {
 	return expression.replace(/\\[^]|\[(?:\\[^]|[^\]\\])*\]|\{([^}]+)\}/g, (value: string, match?: string) => {
 		// not a reference, or a quantifier such as {2,3}
 		if (!match || !/^[a-z$_][a-z$_0-9]*$/i.test(match)) return value;
@@ -25,7 +25,7 @@ const expandReferences = (expression: string, rules: Map<string, string>, path: 
 	});
 }
 
-const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): TransitionTable => {
+export const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): TransitionTable => {
 
 	const errors: string[] = [];
 
@@ -139,7 +139,7 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 	return { table: result, ids, errors };
 }
 
-const closure = (transitionTable: number[], input: number[]) => {
+export const closure = (transitionTable: number[], input: number[]) => {
 	for (const offset of input) {
 		for (let c = Math.abs(offset); c < transitionTable.length; c++) {
 			const shift = transitionTable[c];
@@ -156,17 +156,13 @@ const lexer = new Lexer()
 // Only a whole line can be a comment, "//" after ":=" is a part of the expression
 const isComment = (line: string) => line.trim().startsWith('//');
 
-type Options = {
-	// false: generate plain JavaScript
-	typescript?: boolean
-};
+// [name, ...other names, expression]
+type Rule = [string, string, ...string[]];
 
-export const parseGrammar = (grammar: string, { typescript = true }: Options = {}): { code: string, errors: string[] } => {
+export const parseRules = (grammar: string): { rules: Rule[], errors: string[] } => {
 
-	const type = (code: string) => typescript ? code : '';
-
-	const result: Array<[string, string, ...string[]]> = [];
-	const syntaxErrors: string[] = [];
+	const rules: Rule[] = [];
+	const errors: string[] = [];
 
 	grammar.split(/\r\n|\r|\n/).forEach((line, index) => {
 		if (!line.trim() || isComment(line)) return;
@@ -176,7 +172,7 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 
 		// ID is everything up to the expression: "name :=" or "name1, name2 :="
 		if (!token.includes(Lexer.ID)) {
-			syntaxErrors.push(`line ${index + 1}: ${line.trim()}: expected "name := expression"`);
+			errors.push(`line ${index + 1}: ${line.trim()}: expected "name := expression"`);
 			return;
 		}
 
@@ -184,15 +180,28 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 		const names = start.split(':')[0].split(',').map(x => x.trim().toUpperCase());
 		// the lexer already has FRAG for the characters that no rule matches
 		if (names.includes('FRAG')) {
-			syntaxErrors.push(`line ${index + 1}: ${line.trim()}: the name FRAG is reserved`);
+			errors.push(`line ${index + 1}: ${line.trim()}: the name FRAG is reserved`);
 			return;
 		}
 
 		const contents = line.slice(start.length).replace(/ /g, '');
 		// @ts-ignore
-		result.push([...names, contents]);
+		rules.push([...names, contents]);
 	});
 
+	return { rules, errors };
+}
+
+type Options = {
+	// false: generate plain JavaScript
+	typescript?: boolean
+};
+
+export const parseGrammar = (grammar: string, { typescript = true }: Options = {}): { code: string, errors: string[] } => {
+
+	const type = (code: string) => typescript ? code : '';
+
+	const { rules: result, errors: syntaxErrors } = parseRules(grammar);
 	const { table, ids, errors: ruleErrors } = createTransitionTable(...result);
 	const errors = [...syntaxErrors, ...ruleErrors];
 
