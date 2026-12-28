@@ -47,13 +47,15 @@ const nextChar = (...skipChars: string[]) => {
 	return ""
 }
 
-// \d, \w or \s as a list of ranges
+// \d, \w, \s or the opposite \D, \W, \S as a list of ranges
 const parseClassEscape = (): any[] | undefined => {
 	if (inputStr[offset] !== '\\') return;
-	const ranges = CLASS_ESCAPES.get(inputStr[offset + 1]);
+	const name = inputStr[offset + 1] || '';
+	const ranges = CLASS_ESCAPES.get(name.toLowerCase());
 	if (!ranges) return;
 	offset += 2;
-	return ranges.map(([ from, to ]) => [AST_RANGE, from, to]);
+	const result = ranges.map(([ from, to ]) => [AST_RANGE, from, to]);
+	return name === name.toLowerCase() ? result : inverseRange(result);
 }
 
 const parseRange = (...skipChars: string[]) => {
@@ -165,6 +167,8 @@ const parseGroup = (...skipChars: string[]): any => {
 
 		if (inverse) {
 			values.splice(0, Infinity, ...inverseRange(values));
+			// for example [^\s\S]
+			if (!values.length) throw("[^...] matches nothing");
 		}
 
 		if (values.length === 1) {

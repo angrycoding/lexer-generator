@@ -105,6 +105,7 @@ const tokenCases: Array<[string, string, string[]]> = [
 	// ":=" inside of an expression
 	['x := a:=b', 'a:=b', ['X:a:=b']],
 	['num := [0-9.]+', '1.5x', ['NUM:1.5', 'FRAG:x']],
+	['word := \\S+', 'a-1 b', ['WORD:a-1', 'FRAG: ', 'WORD:b']],
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
@@ -122,7 +123,8 @@ const allChars = Array.from({ length: 65536 }, (_, code) => String.fromCharCode(
 for (const expression of [
 	'\\d', '\\w', '\\s', '\\t', '[\\d]', '[\\w]', '[\\s]', '[\\t]', '[^\\d]', '[^\\w]', '[^\\s]', '[^\\t]',
 	'[\\w$-]', '[^\\s\\d,]', '[a-f\\d]', '[\\d-z]', '[a-\\d]', '[^a-\\s]', '[\\t-\\r]', '(\\d|\\s)',
-	'.', '[.]', '[^.]', '[+.]', '[+-.]', '[.-9]', '[^\\d.]'
+	'.', '[.]', '[^.]', '[+.]', '[+-.]', '[.-9]', '[^\\d.]',
+	'\\D', '\\W', '\\S', '[\\D]', '[^\\D]', '[^\\W]', '[^\\S]', '[\\s\\S]', '[\\W\\d]', '[^\\W\\d]', '[a-\\D]'
 ]) {
 	const regexp = new RegExp(`^${expression}$`, 's'); // the dot matches line breaks too
 	const { Lexer, errors } = createLexer(`x := ${expression}`);
@@ -140,6 +142,7 @@ const errorCases: Array<[string, string]> = [
 	['bad := a{nope}', 'unknown rule {nope}'],
 	['bad := a{bad}', 'recursive reference {bad}'],
 	['bad := a{3,2,1}', 'unexpected ,'],
+	['bad := a[^\\s\\S]', '[^...] matches nothing'],
 	// lines that are not rules
 	...['bad', 'bad = a', 'bad : = a', ':= a', '1bad := a', 'not-bad := a', 'too bad := a', 'a, := a', '// bad := a'].map(
 		(line): [string, string] => [line, 'expected "name := expression"']
