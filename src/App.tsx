@@ -12,7 +12,6 @@ type Token = { names: string[], text: string, color: number };
 // Runs the generated lexer on the text
 const tokenize = (grammar: string, input: string): { tokens: Token[], isCut: boolean } => {
 	const { code } = parseGrammar(grammar, { typescript: false });
-	// eslint-disable-next-line no-new-func
 	const Lexer = new Function(code.replace('export default Lexer;', 'return Lexer;'))();
 	const names = Object.keys(Lexer).filter(name => name !== 'FRAG');
 	const lexer = new Lexer();
