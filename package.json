@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "homepage": "https://angrycoding.github.io/lexer-generator",
+  "license": "Apache-2.0",
   "funding": "https://github.com/sponsors/angrycoding",
   "dependencies": {
     "js-beautify": "^1.15.4",

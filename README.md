@@ -159,6 +159,12 @@ const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
 
 Found a bug? [Open an issue](https://github.com/angrycoding/lexer-generator/issues) with the grammar and the text that show it.
 
+## License
+
+The generator is licensed under [Apache 2.0](LICENSE).
+
+The lexers you generate are yours: as an exception to the license, the generated code, including the runtime in it, can be used, changed and distributed for any purpose without any conditions, attribution or license notice. It is provided "as is", without warranties of any kind.
+
 ## Support the project
 
 If this project is useful to you, a star helps other people find it. You can also [sponsor me on GitHub](https://github.com/sponsors/angrycoding) ❤️ or donate in crypto:
