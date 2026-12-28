@@ -29,11 +29,7 @@ const loadSource = (file: string): any => {
 const { parseGrammar } = loadSource(path.join(root, 'src/generator'));
 
 const createLexer = (grammar: string, patch = (code: string) => code) => {
-	// the generator logs its intermediate tables
-	const { info } = console;
-	console.info = () => {};
 	const { code, errors } = parseGrammar(grammar);
-	console.info = info;
 	return { Lexer: evaluate(patch(code), require).default, errors };
 }
 

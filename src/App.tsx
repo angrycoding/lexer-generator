@@ -1,32 +1,6 @@
 import { useState } from "react";
 import { parseGrammar } from "./generator";
 
-
-import XLexer from './xlexer';
-
-
-const xLexer = new XLexer();
-
-
-xLexer.init(`
-	
-	.52e+3
-	
-`)
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-console.info(xLexer.nextToken())
-
-// parseGrammar(`
-// 	space := \\s
-// 	id := [a-zA-Z$_][a-zA-Z$_0-9]*
-// 	ID:={space}*{id}({space}*,{space}*{id})*{space}*:={space}*
-// `)
-
 const App = () => {
 
 	const [ grammar, setGrammar ] = useState('');

@@ -1,7 +1,7 @@
 import parseRegExp from "./re2ast";
 import AST2NFA from "./ast2nfa";
 import Lexer from './lexer';
-import x from 'js-beautify'
+import beautify from 'js-beautify';
 
 type TransitionTable = {
 	table: number[],
@@ -51,37 +51,32 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 		}
 	}
 
-
 	for (const state in nfa) {
 		nfa[state].push(0);
 	}
 
-
-
-
 	{
 
-		const x: any = {};
+		// states with the same contents are merged into the first of them
+		const sameStates: any = {};
 
 		for (const stateId in nfa) {
 			// nothing can point to the start state: its offset is 0, which is the terminator
 			if (stateId === '0') continue;
 			const stateStr = JSON.stringify(nfa[stateId]);
 	
-			if (!x[stateStr]) {
-				x[stateStr] = [stateId];
+			if (!sameStates[stateStr]) {
+				sameStates[stateStr] = [stateId];
 			} else {
-				x[stateStr].push(stateId);
+				sameStates[stateStr].push(stateId);
 			}
 		}
-	
-	
-	
+
 		const mappings: any = {};
 
-		for (const stateStr in x) {
-			const redirectToState = x[stateStr][0];
-			for (const removeState of x[stateStr].slice(1)) {
+		for (const stateStr in sameStates) {
+			const redirectToState = sameStates[stateStr][0];
+			for (const removeState of sameStates[stateStr].slice(1)) {
 				delete nfa[removeState];
 				mappings[removeState] = redirectToState;
 			}
@@ -102,15 +97,6 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 		}
 	}
 
-
-
-
-	
-	console.info(JSON.stringify(nfa, null, '\t'))
-
-
-
-	
 	let counter = 0;
 	let mappings: any = {};
 	for (const key in nfa) {
@@ -118,10 +104,7 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 		counter -= nfa[key].flat(Infinity).length
 	}
 
-
-
 	let result: any = [];
-
 
 	for (const key in nfa) {
 		result.push(...nfa[key].map((item: any) => {
@@ -137,26 +120,23 @@ const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>):
 				item = mappings[item];
 			}
 
-
 			return item;
 		}));
 	}
 
-
 	result = result.flat(Infinity)
 
 	const length = result.length;
-	const idMappigns: any = {};
+	const ids: any = {};
 
-	let foo = 0;
+	let idCounter = 0;
 	for (let c = 0; c < length; c++) {
 		const terminal = result[c];
 		if (typeof terminal !== 'string') continue;
-		result[c] = idMappigns[terminal] = idMappigns[terminal] || -(length + foo++);
+		result[c] = ids[terminal] = ids[terminal] || -(length + idCounter++);
 	}
 
-
-	return { table: result, ids: idMappigns, errors };
+	return { table: result, ids, errors };
 }
 
 const closure = (transitionTable: number[], input: number[]) => {
@@ -172,7 +152,6 @@ const closure = (transitionTable: number[], input: number[]) => {
 	return input;
 }
 const lexer = new Lexer()
-
 
 export const parseGrammar = (grammar: string): { code: string, errors: string[] } => {
 
@@ -208,7 +187,7 @@ export const parseGrammar = (grammar: string): { code: string, errors: string[] 
 
 	const names = Array.from(new Set(result.flatMap((token: any) => token.slice(1) as string[])));
 
-	const code = x(`
+	const code = beautify(`
 
 /*
 ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the comment open; "\/" means the same as "/" in a grammar */}

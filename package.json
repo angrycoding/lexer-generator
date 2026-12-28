@@ -1,5 +1,5 @@
 {
-  "name": "re-nfa-dfa",
+  "name": "lexer-generator",
   "version": "0.1.0",
   "private": true,
   "homepage": "https://angrycoding.github.io/lexer-generator",
