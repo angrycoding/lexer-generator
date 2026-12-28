@@ -115,6 +115,11 @@ for (const [grammar, input, expected] of tokenCases) {
 	const { Lexer, errors } = createLexer(grammar);
 	check(`${grammar} on ${input}`, describe(Lexer, input), expected);
 	check(`${grammar} errors`, errors, []);
+
+	// plain JavaScript output: runs as is, without the compiler
+	const { code } = parseGrammar(grammar, { typescript: false });
+	const JsLexer = new Function(code.replace('export default Lexer;', 'return Lexer;'))();
+	check(`${grammar} on ${input} in JavaScript`, describe(JsLexer, input), expected);
 }
 
 // single character expressions must accept exactly the same characters as RegExp

@@ -153,7 +153,14 @@ const closure = (transitionTable: number[], input: number[]) => {
 }
 const lexer = new Lexer()
 
-export const parseGrammar = (grammar: string): { code: string, errors: string[] } => {
+type Options = {
+	// false: generate plain JavaScript
+	typescript?: boolean
+};
+
+export const parseGrammar = (grammar: string, { typescript = true }: Options = {}): { code: string, errors: string[] } => {
+
+	const type = (code: string) => typescript ? code : '';
 
 	const result: Array<[string, string, ...string[]]> = [];
 	const syntaxErrors: string[] = [];
@@ -197,7 +204,7 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 		const transitionTableLength = ${table.length};
 		const startSet = ${JSON.stringify(closure(table, [0]))};
 	
-		const closure = (input: number[]) => {
+		const closure = (input${type(': number[]')}) => {
 			for (const offset of input) {
 				for (let c = Math.abs(offset); c < transitionTableLength; c++) {
 					const shift = transitionTable[c];
@@ -209,8 +216,8 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 			}
 		}
 
-		const goto = (input: number[], code: number) => {
-			const output: number[] = [];
+		const goto = (input${type(': number[]')}, code${type(': number')}) => {
+			const output${type(': number[]')} = [];
 			for (const offset of input) {
 				for (let c = Math.abs(offset); c < transitionTableLength; c++) {
 
@@ -252,7 +259,7 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 
 		// Characters that no rule tells apart share a class, so that states need one transition per class
 		const classOf = new Uint16Array(65537);
-		const classSample: number[] = [];
+		const classSample${type(': number[]')} = [];
 
 		{
 			const isBoundary = new Uint8Array(65538);
@@ -273,12 +280,12 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 
 		// Sets of table offsets are turned into states on first use and then reused.
 		// next: undefined - not computed yet, null - no transition
-		type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };
+		${type('type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };')}
 
 		const MAX_STATES = 2000;
-		const states = new Map<string, State>();
+		const states = new Map${type('<string, State>')}();
 
-		const createState = (set: number[]): State => {
+		const createState = (set${type(': number[]')})${type(': State')} => {
 			const key = set.join();
 			let state = states.get(key);
 			if (!state) {
@@ -294,7 +301,7 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 
 		let startState = createState(startSet);
 
-		const computeNext = (state: State, charClass: number): State | null => {
+		const computeNext = (state${type(': State')}, charClass${type(': number')})${type(': State | null')} => {
 			// some grammars have exponentially many states, start over instead of eating all the memory
 			if (states.size >= MAX_STATES) {
 				states.clear();
@@ -305,15 +312,15 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 		}
 
 		class Lexer {
-			private offset = 0;
-			private inputLen = 0;
-			private inputStr = '';
+			${type('private ')}offset = 0;
+			${type('private ')}inputLen = 0;
+			${type('private ')}inputStr = '';
 
 			static FRAG = -1;
 
 			${names.filter(name => name in ids).map(name => `static ${name} = ${ids[name]};`).join('\n')}
 
-			init = (input: string) => {
+			init = (input${type(': string')}) => {
 				this.offset = 0;
 				this.inputStr = input;
 				this.inputLen = input.length;
@@ -326,7 +333,7 @@ ${grammar.trim().replace(/[ \t]+/g, '').replace(/\*\//g, '*\\/') /* keep the com
 				if (offset >= inputLen) return;
 
 				let state = startState;
-				let tokens: number[] | undefined;
+				let tokens${type(': number[] | undefined')};
 				let end = offset;
 
 				for (let c = offset; c < inputLen; c++) {
