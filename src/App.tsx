@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { parseGrammar } from "./generator";
 import examples from "./examples";
+import AutomatonView from "./AutomatonView";
 import "./App.css";
 
 const REPOSITORY = 'https://github.com/angrycoding/lexer-generator';
@@ -10,7 +11,7 @@ const COLORS = 8;
 type Token = { names: string[], text: string, color: number };
 
 // Runs the generated lexer on the text
-const tokenize = (grammar: string, input: string): { tokens: Token[], isCut: boolean } => {
+const tokenize = (grammar: string, input: string): { names: string[], tokens: Token[], isCut: boolean } => {
 	const { code } = parseGrammar(grammar, { typescript: false });
 	const Lexer = new Function(code.replace('export default Lexer;', 'return Lexer;'))();
 	const names = Object.keys(Lexer).filter(name => name !== 'FRAG');
@@ -18,7 +19,7 @@ const tokenize = (grammar: string, input: string): { tokens: Token[], isCut: boo
 	lexer.init(input);
 	const tokens: Token[] = [];
 	for (let token: any; (token = lexer.nextToken());) {
-		if (tokens.length === MAX_TOKENS) return { tokens, isCut: true };
+		if (tokens.length === MAX_TOKENS) return { names, tokens, isCut: true };
 		const matched = names.filter(name => token.slice(0, -1).includes(Lexer[name]));
 		tokens.push({
 			names: matched,
@@ -26,7 +27,7 @@ const tokenize = (grammar: string, input: string): { tokens: Token[], isCut: boo
 			color: matched.length ? names.indexOf(matched[0]) % COLORS : -1
 		});
 	}
-	return { tokens, isCut: false };
+	return { names, tokens, isCut: false };
 }
 
 // Makes whitespace visible in the list of tokens
@@ -50,7 +51,12 @@ const App = () => {
 	const deferredInput = useDeferredValue(input);
 
 	const { code, errors } = useMemo(() => parseGrammar(deferredGrammar, { typescript }), [deferredGrammar, typescript]);
-	const { tokens, isCut } = useMemo(() => tokenize(deferredGrammar, deferredInput), [deferredGrammar, deferredInput]);
+	const { names, tokens, isCut } = useMemo(() => tokenize(deferredGrammar, deferredInput), [deferredGrammar, deferredInput]);
+
+	// the longest token is the most interesting one to follow, unless it is too long to step through
+	const getSample = (name: string) => tokens
+		.filter(x => x.names.includes(name) && x.text.length <= 40)
+		.reduce((result, { text }) => text.length > result.length ? text : result, '');
 
 	const fileName = typescript ? 'lexer.ts' : 'lexer.js';
 
@@ -144,6 +150,12 @@ const App = () => {
 					FRAG is a character that no rule matches.
 				</p>}
 			</section>
+
+			{names.length > 0 && <AutomatonView
+				grammar={deferredGrammar}
+				names={names}
+				getSample={getSample}
+			/>}
 
 			<section>
 				<div className="codeHeader">

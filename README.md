@@ -12,6 +12,7 @@ Describe your tokens with regular expressions and get a lexer: one TypeScript or
 - **Longest match wins**, so `<=` is one token and not `<` followed by `=`.
 - **Every matching rule is reported.** With `keyword := if` and `id := [a-z]+`, the text `if` is both.
 - **Never stops on bad input.** Characters that no rule matches come back as `FRAG` tokens.
+- **You can see how it works.** The demo page draws the automaton of a rule and walks through a text step by step.
 - **Mistakes are visible.** Broken rules are listed with the reason, the other rules keep working.
 
 ## Quick start

@@ -156,6 +156,59 @@ textarea { height: 240px; resize: vertical; }
 
 .empty, .hint { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 
+button:disabled { opacity: 0.5; cursor: default; }
+
+select, input {
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--panel);
+	color: var(--text);
+	font: 14px/1.5 var(--mono);
+}
+
+.diagram {
+	margin-top: 12px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--panel);
+	overflow: auto;
+}
+
+.diagram svg { display: block; margin: 0 auto; }
+.diagram text { fill: var(--text); font: 13px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.edge.active { stroke: var(--accent); stroke-width: 3; }
+.diagram marker path { fill: var(--muted); }
+.diagram #arrowActive path { fill: var(--accent); }
+.edgeLabel rect { fill: var(--page); stroke: var(--line); }
+.edgeLabel.active rect { fill: var(--accent); stroke: var(--accent); }
+.diagram .edgeLabel.active text { fill: var(--on-accent); font-weight: 700; }
+.state circle { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; }
+.state.active circle { fill: var(--accent); stroke: var(--accent); }
+.state.active circle + circle { stroke: var(--on-accent); }
+.diagram .state.active text { fill: var(--on-accent); font-weight: 700; }
+
+.walk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.walk input { flex: 1 1 160px; min-width: 0; }
+
+.characters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+
+.characters span {
+	min-width: 28px;
+	padding: 2px 6px;
+	border: 2px solid var(--line);
+	border-radius: 6px;
+	font: 16px/1.5 var(--mono);
+	text-align: center;
+}
+
+.characters .read { border-color: var(--accent); background: oklch(var(--token-light) var(--token-chroma) 185); }
+.characters .next { border-color: var(--text); }
+
+.status { min-height: 24px; margin: 8px 0 0; }
+
 @media (max-width: 720px) {
 	header, main { padding-left: 16px; padding-right: 16px; }
 	.columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
