@@ -9,6 +9,16 @@ const AST_ALTERNATE = 2
 const AST_REPEAT = 3
 const AST_GROUP = 4
 
+// Escapes that stand for a set of characters, same as in RegExp
+const CLASS_ESCAPES = new Map<string, Array<[number, number]>>([
+	['d', [[48, 57]]],
+	['w', [[48, 57], [65, 90], [95, 95], [97, 122]]],
+	['s', [
+		[9, 13], [32, 32], [0xa0, 0xa0], [0x1680, 0x1680], [0x2000, 0x200a], [0x2028, 0x2029],
+		[0x202f, 0x202f], [0x205f, 0x205f], [0x3000, 0x3000], [0xfeff, 0xfeff]
+	]]
+]);
+
 
 const nextStringUntil = (char: string) => {
 	const startOffset = offset;
@@ -37,6 +47,15 @@ const nextChar = (...skipChars: string[]) => {
 	return ""
 }
 
+// \d, \w or \s as a list of ranges
+const parseClassEscape = (): any[] | undefined => {
+	if (inputStr[offset] !== '\\') return;
+	const ranges = CLASS_ESCAPES.get(inputStr[offset + 1]);
+	if (!ranges) return;
+	offset += 2;
+	return ranges.map(([ from, to ]) => [AST_RANGE, from, to]);
+}
+
 const parseRange = (...skipChars: string[]) => {
 	let value = nextChar(...skipChars);
 	if (!value) return;
@@ -47,8 +66,8 @@ const parseRange = (...skipChars: string[]) => {
 		if (!value) {
 			value = '\\';
 		}
-		else if (value === 's') {
-			value = ' '
+		else if (value === 't') {
+			value = '\t'
 		}
 		else if (value === 'n') {
 			value = '\n'
@@ -117,11 +136,20 @@ const parseGroup = (...skipChars: string[]): any => {
 		const values: any[] = [];
 
 		for (;;) {
+			const fromClass = parseClassEscape();
+			if (fromClass) {
+				values.push(...fromClass);
+				continue;
+			}
 			const fromChar = parseRange("]");
 			if (!fromChar) break;
 			if (nextCharIs('-')) {
-				const toChar = parseRange("]");
-				if (!toChar) {
+				const toClass = parseClassEscape();
+				const toChar = toClass ? undefined : parseRange("]");
+				if (toClass) {
+					// a class cannot end a range, so "-" is a literal: [a-\d]
+					values.push(fromChar, [AST_RANGE, "-".charCodeAt(0), "-".charCodeAt(0)], ...toClass);
+				} else if (!toChar) {
 					values.push(fromChar, [AST_RANGE, "-".charCodeAt(0), "-".charCodeAt(0)]);
 				} else {
 					values.push([AST_RANGE, fromChar[1], toChar[1]]);
@@ -146,6 +174,9 @@ const parseGroup = (...skipChars: string[]): any => {
 
 		return [AST_ALTERNATE, ...values];
 	}
+
+	const classRanges = parseClassEscape();
+	if (classRanges) return classRanges.length === 1 ? classRanges[0] : [AST_ALTERNATE, ...classRanges];
 
 	return parseRange(...skipChars)
 }

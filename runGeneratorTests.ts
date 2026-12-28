@@ -94,6 +94,12 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['a := xy\nb := {a}*z', 'xyxyz', ['B:xyxyz']],
 	['a := x\nb := \\{a}', '{a}', ['B:{a}']],
 	['a := x\nb := [{a}]+', '{a}', ['B:{a}']],
+	// character class escapes
+	['num := \\d+\nid := \\w+\nws := \\s+', 'a_1 \t\n12', ['ID:a_1', 'WS: \t\n', 'ID+NUM:12']],
+	['x := \\s|a', ' a\tb', ['X: ', 'X:a', 'X:\t', 'FRAG:b']],
+	['x := \\d{2}\\t', '12\t1t', ['X:12\t', 'FRAG:1', 'FRAG:t']],
+	['x := \\\\d', '\\d1', ['X:\\d', 'FRAG:1']],
+	['d := \\d\nx := {d}+\\.{d}+', '10.25', ['X:10.25']],
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
@@ -104,6 +110,21 @@ for (const [grammar, input, expected] of tokenCases) {
 	const { Lexer, errors } = createLexer(grammar);
 	check(`${grammar} on ${input}`, describe(Lexer, input), expected);
 	check(`${grammar} errors`, errors, []);
+}
+
+// single character expressions must accept exactly the same characters as RegExp
+const allChars = Array.from({ length: 65536 }, (_, code) => String.fromCharCode(code)).join('');
+for (const expression of [
+	'\\d', '\\w', '\\s', '\\t', '[\\d]', '[\\w]', '[\\s]', '[\\t]', '[^\\d]', '[^\\w]', '[^\\s]', '[^\\t]',
+	'[\\w$-]', '[^\\s\\d,]', '[a-f\\d]', '[\\d-z]', '[a-\\d]', '[^a-\\s]', '[\\t-\\r]', '(\\d|\\s)'
+]) {
+	const regexp = new RegExp(`^${expression}$`);
+	const { Lexer, errors } = createLexer(`x := ${expression}`);
+	const wrong = tokenize(Lexer, allChars).flatMap(([ id, text ], code) => (
+		text === allChars[code] && (id === Lexer.X) === regexp.test(text) ? [] : [code]
+	));
+	check(`all characters ${expression}`, wrong.slice(0, 10), []);
+	check(`all characters ${expression} errors`, errors, []);
 }
 
 // broken rules are reported and do not affect the others
