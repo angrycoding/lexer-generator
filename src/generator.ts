@@ -174,37 +174,37 @@ const closure = (transitionTable: number[], input: number[]) => {
 const lexer = new Lexer()
 
 
-const parseContents = () => {
-	let result = '';
-	for (;;) {
-		const token = lexer.nextToken();
-		if (!token) break
-		if (token.includes(Lexer.NEWLINE)) break;
-		result += token[1];
-	}
-	return result;
-}
-
 export const parseGrammar = (grammar: string): { code: string, errors: string[] } => {
+
+	const result: Array<[string, string, ...string[]]> = [];
+	const syntaxErrors: string[] = [];
+
+	grammar.split(/\r\n|\r|\n/).forEach((line, index) => {
+		if (!line.trim()) return;
+
+		// the lexer knows only spaces, so tabs around the names are replaced
+		const rule = line.replace(/^[^:]*/, x => x.replace(/\t/g, ' '));
+
+		lexer.init(rule);
+		const token: any[] = lexer.nextToken() || [];
+
+		// ID is everything up to the expression: "name :=" or "name1, name2 :="
+		if (!token.includes(Lexer.ID)) {
+			syntaxErrors.push(`line ${index + 1}: ${line.trim()}: expected "name := expression"`);
+			return;
+		}
+
+		const start: string = token[token.length - 1];
+		const names = start.split(':')[0].split(',').map(x => x.trim().toUpperCase());
+		const contents = rule.slice(start.length).replace(/ /g, '');
+		// @ts-ignore
+		result.push([...names, contents]);
+	});
 
 	grammar = grammar.replace(/[ ]+/g, '');
 
-	const result: Array<[string, string, ...string[]]> = [];
-	lexer.init(grammar);
-
-
-	for (;;) {
-		let name: any = lexer.nextToken();
-		if (!name) break;
-		if (name.includes(Lexer.ID)) {
-			name = name.pop().split(':').shift().split(',').map((x: any) => x.trim().toUpperCase()).join(',') as string;
-			const contents = parseContents();
-			// @ts-ignore
-			result.push([...name.split(','), contents]);
-		}
-	}
-
-	const { table, ids, errors } = createTransitionTable(...result);
+	const { table, ids, errors: ruleErrors } = createTransitionTable(...result);
+	const errors = [...syntaxErrors, ...ruleErrors];
 
 	const names = Array.from(new Set(result.flatMap((token: any) => token.slice(1) as string[])));
 

@@ -100,6 +100,10 @@ const tokenCases: Array<[string, string, string[]]> = [
 	['x := \\d{2}\\t', '12\t1t', ['X:12\t', 'FRAG:1', 'FRAG:t']],
 	['x := \\\\d', '\\d1', ['X:\\d', 'FRAG:1']],
 	['d := \\d\nx := {d}+\\.{d}+', '10.25', ['X:10.25']],
+	// blank lines, spaces, tabs and line endings
+	['\n\ta\t:= x\r\n \t \r\n  b , c := y z\r\rd:=w\n', 'xyzw', ['A:x', 'B+C:yz', 'D:w']],
+	// ":=" inside of an expression
+	['x := a:=b', 'a:=b', ['X:a:=b']],
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
@@ -133,7 +137,11 @@ const errorCases: Array<[string, string]> = [
 	['bad :=', 'empty expression'],
 	['bad := a{nope}', 'unknown rule {nope}'],
 	['bad := a{bad}', 'recursive reference {bad}'],
-	['bad := a{3,2,1}', 'unexpected ,']
+	['bad := a{3,2,1}', 'unexpected ,'],
+	// lines that are not rules
+	...['bad', 'bad = a', 'bad : = a', ':= a', '1bad := a', 'not-bad := a', 'too bad := a', 'a, := a', '// bad := a'].map(
+		(line): [string, string] => [line, 'expected "name := expression"']
+	)
 ];
 
 for (const [rule, message] of errorCases) {
@@ -141,6 +149,12 @@ for (const [rule, message] of errorCases) {
 	check(`${rule} error`, errors.map((x: string) => x.endsWith(': ' + message)), [true]);
 	check(`${rule} others`, describe(Lexer, 'ab1'), ['ID:ab', 'NUM:1']);
 }
+
+check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors, [
+	'line 3: b = y: expected "name := expression"',
+	'line 5: d: expected "name := expression"',
+	'C := (: expression'
+]);
 
 // random expressions must accept exactly the same strings as RegExp
 let seed = 1;
