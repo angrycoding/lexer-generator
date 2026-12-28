@@ -142,14 +142,17 @@ The grammar itself is read by [a lexer](src/lexer.ts) made with this generator.
 
 ## Development
 
-Requires Node.js 23 or newer.
+Requires Node.js 23 or newer and Yarn 1.
 
 ```bash
-npm install
-npm start          # demo page with live reload
-npm run runTests   # all tests
-npm run deploy     # publish the demo page to GitHub Pages
+yarn install
+yarn start       # demo page with live reload
+yarn runTests    # all tests
+yarn typecheck   # check types
+yarn build       # build the demo page
 ```
+
+Every push to `main` is tested and then published to the [demo page](https://angrycoding.github.io/lexer-generator/).
 
 The tests run generated lexers on sample texts, compare character classes with `RegExp` on all 65536 characters, and compare 300 random expressions with `RegExp`.
 
