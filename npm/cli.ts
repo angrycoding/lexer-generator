@@ -121,6 +121,6 @@ Use it:
   const lexer = new Lexer();
   lexer.init('some text');
   for (let token; (token = lexer.nextToken());) {
-    console.log(token); // [...ids of the matching rules, text]
+    console.log(token); // { ids, text, start, line, column }
   }`);
 }

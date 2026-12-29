@@ -20,10 +20,10 @@ const tokenize = (grammar: string, input: string): { names: string[], tokens: To
 	const tokens: Token[] = [];
 	for (let token: any; (token = lexer.nextToken());) {
 		if (tokens.length === MAX_TOKENS) return { names, tokens, isCut: true };
-		const matched = names.filter(name => token.slice(0, -1).includes(Lexer[name]));
+		const matched = names.filter(name => token.ids.includes(Lexer[name]));
 		tokens.push({
 			names: matched,
-			text: token[token.length - 1],
+			text: token.text,
 			color: matched.length ? names.indexOf(matched[0]) % COLORS : -1
 		});
 	}

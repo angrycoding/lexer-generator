@@ -44,11 +44,11 @@ const lexer = new Lexer();
 lexer.init('if x1 "a b"');
 
 for (let token; (token = lexer.nextToken());) {
-	const text = token[token.length - 1];
-	if (token.includes(Lexer.SPACE)) continue;
-	if (token.includes(Lexer.FRAG)) throw new Error(`unexpected ${text}`);
-	if (token.includes(Lexer.KEYWORD)) console.log('keyword', text);
-	else if (token.includes(Lexer.ID)) console.log('id', text);
+	const { ids, text, line, column } = token;
+	if (ids.includes(Lexer.SPACE)) continue;
+	if (ids.includes(Lexer.FRAG)) throw new Error(`unexpected ${text} at ${line}:${column}`);
+	if (ids.includes(Lexer.KEYWORD)) console.log('keyword', text);
+	else if (ids.includes(Lexer.ID)) console.log('id', text);
 	else console.log('other', text);
 }
 ```
@@ -57,12 +57,14 @@ for (let token; (token = lexer.nextToken());) {
 
 | Mistake | Correct |
 | --- | --- |
-| Reading `token.type` or `token.value` | A token is an array: ids of all the matching rules, then the text |
-| Checking `token[0] === Lexer.ID` | Several rules can match and their order is not specified: `token.includes(Lexer.ID)` |
+| Reading `token.type` or `token.value` | A token is `{ ids, text, start, line, column }` |
+| Checking `token.ids[0] === Lexer.ID` | Several rules can match and their order is not specified: `token.ids.includes(Lexer.ID)` |
 | Expecting the first rule to win | The longest match wins. For equal lengths all ids are returned, check the more important one first |
 | `Lexer.number` | Names are in upper case: `Lexer.NUMBER` |
 | A space in an expression | Spaces are ignored, write `\x20` |
 | Waiting for an exception on bad input | A character that no rule matches is a `Lexer.FRAG` token |
+| Counting lines and columns by hand | Every token has `line` and `column` from 1, and `start`, its index in the text |
+| Changing `token.ids` | The array is shared between tokens, copy it first |
 | `^`, `$`, `(?:...)`, `*?`, `\b`, `\uXXXX` | Not supported. `^` and `$` are ordinary characters outside of `[...]` |
 | `.` for "any character except a line break" | `.` matches line breaks too, use `[^\r\n]` |
 | A comment after a rule on the same line | A comment is a separate line that starts with `//` |

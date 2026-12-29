@@ -167,15 +167,15 @@ export const parseRules = (grammar: string): { rules: Rule[], errors: string[] }
 		if (!line.trim() || isComment(line)) return;
 
 		lexer.init(line);
-		const token: any[] = lexer.nextToken() || [];
+		const token = lexer.nextToken();
 
 		// ID is everything up to the expression: "name :=" or "name1, name2 :="
-		if (!token.includes(Lexer.ID)) {
+		if (!token?.ids.includes(Lexer.ID)) {
 			errors.push(`line ${index + 1}: ${line.trim()}: expected "name := expression"`);
 			return;
 		}
 
-		const start: string = token[token.length - 1];
+		const start = token.text;
 		const names = start.split(':')[0].split(',').map(x => x.trim().toUpperCase());
 		// the lexer already has FRAG for the characters that no rule matches
 		if (names.includes('FRAG')) {
@@ -337,10 +337,31 @@ const computeNext = (state${type(': State')}, charClass${type(': number')})${typ
     return state.next[charClass] = set.length ? createState(set) : null;
 }
 
-class Lexer {
+const fragIds = [-1];
+
+// \\n, \\r\\n or \\r. In \\r\\n only the \\n counts
+const isLineBreak = (input${type(': string')}, offset${type(': number')}) => {
+    const code = input.charCodeAt(offset);
+    return code === 10 || (code === 13 && input.charCodeAt(offset + 1) !== 10);
+}
+
+${type(`export type Token = {
+    // ids of all the rules that match. Shared between tokens, so do not change it
+    ids: readonly number[],
+    text: string,
+    // index of the first character in the text
+    start: number,
+    // both start from 1
+    line: number,
+    column: number
+};
+
+`)}class Lexer {
     ${type('private ')}offset = 0;
     ${type('private ')}inputLen = 0;
     ${type('private ')}inputStr = '';
+    ${type('private ')}line = 1;
+    ${type('private ')}lineStart = 0;
 
     static FRAG = -1;
 ${names.filter(name => name in ids).map(name => `    static ${name} = ${ids[name]};\n`).join('')}
@@ -348,38 +369,61 @@ ${names.filter(name => name in ids).map(name => `    static ${name} = ${ids[name
         this.offset = 0;
         this.inputStr = input;
         this.inputLen = input.length;
+        this.line = 1;
+        this.lineStart = 0;
     }
 
-    nextToken = () => {
+    nextToken = ()${type(': Token | undefined')} => {
         const { inputLen, inputStr, offset } = this;
 
         if (offset >= inputLen) return;
+
+        const { line, lineStart } = this;
+        const column = offset - lineStart + 1;
 
         let state = startState;
         let tokens${type(': number[] | undefined')};
         let end = offset;
 
+        // The loop can read more than the token takes, so there are two positions: of the character and of the end
+        let currentLine = line;
+        let currentStart = lineStart;
+        let endLine = line;
+        let endStart = lineStart;
+
         for (let c = offset; c < inputLen; c++) {
-            const charClass = classOf[inputStr.charCodeAt(c) + 1]; // codes in the table are shifted by 1
+            const code = inputStr.charCodeAt(c);
+            const charClass = classOf[code + 1]; // codes in the table are shifted by 1
             let next = state.next[charClass];
             if (next === undefined) next = computeNext(state, charClass);
             if (next === null) break;
             state = next;
+            if (code <= 13 && isLineBreak(inputStr, c)) {
+                currentLine++;
+                currentStart = c + 1;
+            }
             if (state.tokens.length) {
                 tokens = state.tokens;
                 end = c + 1;
+                endLine = currentLine;
+                endStart = currentStart;
             }
         }
 
         if (!tokens) {
             this.offset++;
-            return [Lexer.FRAG, inputStr[offset]];
+            if (isLineBreak(inputStr, offset)) {
+                this.line++;
+                this.lineStart = offset + 1;
+            }
+            return { ids: fragIds, text: inputStr[offset], start: offset, line, column };
         }
 
         this.offset = end;
+        this.line = endLine;
+        this.lineStart = endStart;
         const text = inputStr.slice(offset, end);
-        // spreading is slow, and most tokens have just one name
-        return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
+        return { ids: tokens, text, start: offset, line, column };
     }
 }
 

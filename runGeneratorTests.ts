@@ -32,7 +32,7 @@ const tokenize = (Lexer: any, input: string): any[] => {
 const describe = (Lexer: any, input: string) => {
 	const names = Object.fromEntries(Object.entries(Lexer).map(([name, id]) => [id, name]));
 	return tokenize(Lexer, input).map(token => (
-		token.slice(0, -1).map((id: number) => names[id] ?? id).sort().join('+') + ':' + token[token.length - 1]
+		token.ids.map((id: number) => names[id] ?? id).sort().join('+') + ':' + token.text
 	));
 }
 
@@ -126,7 +126,7 @@ for (const expression of [
 ]) {
 	const regexp = new RegExp(`^${expression}$`, 's'); // the dot matches line breaks too
 	const { Lexer, errors } = createLexer(`x := ${expression}`);
-	const wrong = tokenize(Lexer, allChars).flatMap(([ id, text ], code) => (
+	const wrong = tokenize(Lexer, allChars).flatMap(({ ids: [ id ], text }, code) => (
 		text === allChars[code] && (id === Lexer.X) === regexp.test(text) ? [] : [code]
 	));
 	check(`all characters ${expression}`, wrong.slice(0, 10), []);
@@ -161,6 +161,53 @@ check(
 	parseGrammar('// one  number\nx := \\d +').code.includes('/*\n// one  number\nx:=\\d+\n*/'),
 	true
 );
+
+{
+	// "line:column text" of every token
+	const { Lexer } = createLexer('word := [a-z]+\nstring := "[^"]*"\nspace := \\s');
+	const positions = (input: string) => {
+		const tokens = tokenize(Lexer, input);
+		check(`starts in ${input}`, tokens.map(({ start, text }) => input.slice(start, start + text.length)), tokens.map(x => x.text));
+		return tokens.map(({ line, column, text }) => `${line}:${column} ${text}`);
+	}
+
+	check('token', tokenize(Lexer, 'a\nbc')[2], { ids: [Lexer.WORD], text: 'bc', start: 2, line: 2, column: 1 });
+	check('FRAG token', tokenize(Lexer, 'a?')[1], { ids: [Lexer.FRAG], text: '?', start: 1, line: 1, column: 2 });
+	check('positions', positions('ab c'), ['1:1 ab', '1:3  ', '1:4 c']);
+	check('positions of FRAG', positions('a??\n?'), ['1:1 a', '1:2 ?', '1:3 ?', '1:4 \n', '2:1 ?']);
+	check('positions in an empty text', positions(''), []);
+	check('positions after \\n', positions('a\n\nb'), ['1:1 a', '1:2 \n', '2:1 \n', '3:1 b']);
+	// \r\n is one line break, also between two tokens
+	check('positions after \\r\\n', positions('a\r\nb'), ['1:1 a', '1:2 \r', '1:3 \n', '2:1 b']);
+	check('positions after \\r', positions('a\rb'), ['1:1 a', '1:2 \r', '2:1 b']);
+	check('positions after a multiline token', positions('"a\n\nb"c'), ['1:1 "a\n\nb"', '3:3 c']);
+
+	// the lexer reads "a\n\n" looking for the "1" and goes back
+	const { Lexer: Backtracking } = createLexer('long := a\\n\\n1\nword := a\nspace := \\s');
+	check('positions after going back', tokenize(Backtracking, 'a\n\na\n\n1a').map(({ line, column, text }) => `${line}:${column} ${text}`), [
+		'1:1 a', '1:2 \n', '2:1 \n', '3:1 a\n\n1', '5:2 a'
+	]);
+
+	// compared with a simple count from the beginning of the text
+	const pieces = ['a', '\n', '\r', '\r\n', '"', '?', ' ', '1', 'a\n\n'];
+	let wrong = 0;
+	for (let i = 0; i < 2000; i++) {
+		const input = Array.from({ length: i % 12 }, (_, j) => pieces[(i * 31 + j * j * 7 + (i >> j)) % pieces.length]).join('');
+		for (const AnyLexer of [Lexer, Backtracking]) for (const { start, line, column } of tokenize(AnyLexer, input)) {
+			const before = input.slice(0, start);
+			// \r\n cut in half is not a line break yet
+			const lines = (input[start - 1] === '\r' && input[start] === '\n' ? before.slice(0, -1) + ' ' : before).split(/\r\n|\r|\n/);
+			if (line !== lines.length || column !== lines[lines.length - 1].length + 1) wrong++;
+		}
+	}
+	check('positions in different texts', wrong, 0);
+
+	const lexer = new Lexer();
+	lexer.init('a\nb\nc');
+	while (lexer.nextToken());
+	lexer.init('d');
+	check('positions after init', lexer.nextToken(), { ids: [Lexer.WORD], text: 'd', start: 0, line: 1, column: 1 });
+}
 
 check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors, [
 	'line 3: b = y: expected "name := expression"',
@@ -223,7 +270,7 @@ for (let i = 0; i < 300; i++) {
 		i % 2 ? code.replace(/MAX_STATES = \d+/, 'MAX_STATES = 3') : code
 	));
 	const wrong = words.filter(word => {
-		const [ id, text ] = tokenize(Lexer, word)[0];
+		const { ids: [ id ], text } = tokenize(Lexer, word)[0];
 		return (id === Lexer.X && text === word) !== regexp.test(word);
 	});
 	check(`random ${expression}`, wrong, []);
@@ -231,7 +278,7 @@ for (let i = 0; i < 300; i++) {
 	// the drawn automaton must find the same token as the lexer
 	const { automaton } = createAutomaton(`x := ${expression}`, 'X');
 	const different = words.filter(word => {
-		const [ id, text ] = tokenize(Lexer, word)[0];
+		const { ids: [ id ], text } = tokenize(Lexer, word)[0];
 		return walk(automaton, word).matched !== (id === Lexer.X ? text.length : 0);
 	});
 	check(`automaton ${expression}`, different, []);

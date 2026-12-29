@@ -5,7 +5,7 @@
 - Make a lexer: `npx ts-lexer-generator tokens.grammar -o lexer.ts`
 - A grammar is one `name := expression` per line, for example `number := \d+(\.\d+)?`
 - Use it: `lexer.init(text)`, then `lexer.nextToken()` until it returns `undefined`
-- A token is an array: ids of all the matching rules, then the text. Check it with `token.includes(Lexer.NUMBER)`
+- A token is `{ ids, text, start, line, column }`, `ids` are all the matching rules. Check it with `token.ids.includes(Lexer.NUMBER)`
 
 ## Docs
 

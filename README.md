@@ -15,6 +15,7 @@ npx ts-lexer-generator tokens.grammar -o lexer.ts
 - **No dependencies in your project.** The generated file is self-contained.
 - **Longest match wins**, so `<=` is one token and not `<` followed by `=`.
 - **Every matching rule is reported.** With `keyword := if` and `id := [a-z]+`, the text `if` is both.
+- **Positions included.** Every token knows its line and column.
 - **Never stops on bad input.** Characters that no rule matches come back as `FRAG` tokens.
 - **You can see how it works.** The demo page draws the automaton of a rule and walks through a text step by step.
 - **Mistakes are visible.** Broken rules are listed with the reason, the other rules keep working.
@@ -47,18 +48,17 @@ Requires Node.js 18.3 or newer. Works in an empty folder.
    lexer.init('x = 2.5');
 
    for (let token; (token = lexer.nextToken());) {
-     if (token.includes(Lexer.SPACE)) continue;
-     const text = token[token.length - 1];
-     console.log(text, token.includes(Lexer.NUMBER));
+     if (token.ids.includes(Lexer.SPACE)) continue;
+     console.log(token.text, token.ids.includes(Lexer.NUMBER), `${token.line}:${token.column}`);
    }
    ```
 
 4. Run it with `node example.mjs`:
 
    ```
-   x false
-   = false
-   2.5 true
+   x false 1:1
+   = false 1:3
+   2.5 true 1:5
    ```
 
 No command line at hand? The [demo page](https://angrycoding.github.io/lexer-generator/) makes the same file.
@@ -100,23 +100,34 @@ const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
 | `Lexer.NAME` | Id of the rule `name`. Names are converted to upper case |
 | `Lexer.FRAG` | Id of a character that no rule matches |
 
-A token is an array: ids of all the rules that match, then the text.
+A token is an object:
+
+| Field | Description |
+| --- | --- |
+| `ids` | Ids of all the rules that match |
+| `text` | Text of the token |
+| `start` | Index of its first character in the text |
+| `line` `column` | Position of the first character, both start from 1 |
 
 ```js
-[Lexer.NUMBER, '2.5']
-[Lexer.KEYWORD, Lexer.ID, 'if']   // two rules match
-[Lexer.FRAG, '?']                 // no rule matches
+{ ids: [Lexer.NUMBER], text: '2.5', start: 4, line: 1, column: 5 }
+{ ids: [Lexer.KEYWORD, Lexer.ID], text: 'if', start: 0, line: 1, column: 1 }   // two rules match
+{ ids: [Lexer.FRAG], text: '?', start: 0, line: 1, column: 1 }                 // no rule matches
 ```
 
-The order of the ids is not specified, so check them with `token.includes(Lexer.ID)`. The text is always the last item. To give one rule priority over another, check it first:
+The order of the ids is not specified, so check them with `token.ids.includes(Lexer.ID)`. To give one rule priority over another, check it first:
 
 ```js
-if (token.includes(Lexer.KEYWORD)) {
+if (token.ids.includes(Lexer.KEYWORD)) {
   // a keyword
-} else if (token.includes(Lexer.ID)) {
+} else if (token.ids.includes(Lexer.ID)) {
   // any other name
+} else if (token.ids.includes(Lexer.FRAG)) {
+  throw new Error(`Unexpected ${token.text} at ${token.line}:${token.column}`);
 }
 ```
+
+Tokens share the arrays of `ids`, so do not change them. Columns are counted in UTF-16 code units, and `\n`, `\r\n` and `\r` are line breaks. A TypeScript lexer also exports the type `Token`.
 
 Ids change when the grammar changes, so always refer to them by name.
 
@@ -182,10 +193,10 @@ Millions of characters per second, more is better:
 
 | Text | Generated lexer | [Chevrotain](https://github.com/Chevrotain/chevrotain) 13.7 | [Moo](https://github.com/no-context/moo) 0.5 |
 | --- | --- | --- | --- |
-| JSON | **33** | 28 | 11 |
-| Program code | **31** | 20 | 9 |
+| JSON | **32** | 27 | 11 |
+| Program code | **34** | 20 | 9 |
 
-Measured on texts of a million characters with Node.js 24, averages of two runs. All three split the texts into the same tokens. They do not do exactly the same work: Moo also counts lines and columns, Chevrotain records offsets, and the generated lexer returns only ids and text. Your grammar and computer will give other numbers, so run [the benchmark](benchmark/run.ts) yourself:
+Measured on texts of a million characters with Node.js 24, averages of two runs. All three split the texts into the same tokens. They do not do exactly the same work: Moo and the generated lexer count lines and columns, Chevrotain records only offsets. Your grammar and computer will give other numbers, so run [the benchmark](benchmark/run.ts) yourself:
 
 ```bash
 yarn install
@@ -198,7 +209,7 @@ yarn start
 
 ### How do I skip whitespace and comments?
 
-Give them their own rules and skip these tokens in the loop: `if (token.includes(Lexer.SPACE)) continue;`. Without a rule for spaces every space comes back as `FRAG`.
+Give them their own rules and skip these tokens in the loop: `if (token.ids.includes(Lexer.SPACE)) continue;`. Without a rule for spaces every space comes back as `FRAG`.
 
 ### How do I tell keywords from identifiers?
 
@@ -206,11 +217,11 @@ Write both rules, `keyword := if|else` and `id := [a-z]+`. The text `if` gets bo
 
 ### How do I report a syntax error?
 
-A `FRAG` token is a character that no rule matches. The lexer does not stop at it, so your code decides what to do.
+A `FRAG` token is a character that no rule matches. The lexer does not stop at it, so your code decides what to do. Its `line` and `column` tell the user where the mistake is.
 
 ### How do I get the position of a token?
 
-Add up the lengths of the texts: tokens cover the whole input, nothing is skipped.
+Every token has `line` and `column`, both start from 1, and `start`, its index in the text.
 
 ### Does it build a parser too?
 

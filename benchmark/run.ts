@@ -33,7 +33,7 @@ const generated = (grammar: string): [Tokenize, (token: any) => string] => {
 		lexer.init(text);
 		for (let token; (token = lexer.nextToken());) result.push(token);
 		return result;
-	}, token => token[token.length - 1]];
+	}, token => token.text];
 }
 
 const withMoo = (rules: any): [Tokenize, (token: any) => string] => {
