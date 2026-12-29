@@ -1,9 +1,9 @@
 /*
 // Beginning of a rule, everything up to the expression: "name :=" or "name1, name2 :="
 // Run "yarn updateLexer" after changing this file
-space:=[\x20\t]
-name:=[a-zA-Z$_][a-zA-Z$_0-9]*
-id:={space}*{name}({space}*,{space}*{name})*{space}*:={space}*
+space := [\x20\t]
+name := [a-zA-Z$_][a-zA-Z$_0-9]*
+id := {space}*{name}({space}*,{space}*{name})*{space}*:={space}*
 */
 
 const transitionTable = new Int32Array([
@@ -212,6 +212,12 @@ class Lexer {
         this.lineStart = endStart;
         const text = inputStr.slice(offset, end);
         return { ids: tokens, text, start: offset, line, column };
+    }
+
+    // Where the next token starts. After the last one it is the end of the text
+    getPosition = () => {
+        const { offset, line, lineStart } = this;
+        return { start: offset, line, column: offset - lineStart + 1 };
     }
 }
 

@@ -221,7 +221,7 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 
 	// goes to the header of the generated code
 	const description = grammar.trim().split(/\r\n|\r|\n/)
-		.map(line => isComment(line) ? line.trim() : line.replace(/[ \t]+/g, ''))
+		.map(line => line.trimEnd())
 		.join('\n')
 		// keep the header open; "\/" means the same as "/" in a grammar
 		.replace(/\*\//g, '*\\/');
@@ -424,6 +424,12 @@ ${names.filter(name => name in ids).map(name => `    static ${name} = ${ids[name
         this.lineStart = endStart;
         const text = inputStr.slice(offset, end);
         return { ids: tokens, text, start: offset, line, column };
+    }
+
+    // Where the next token starts. After the last one it is the end of the text
+    getPosition = () => {
+        const { offset, line, lineStart } = this;
+        return { start: offset, line, column: offset - lineStart + 1 };
     }
 }
 

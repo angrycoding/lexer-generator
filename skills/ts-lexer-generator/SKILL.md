@@ -64,6 +64,9 @@ for (let token; (token = lexer.nextToken());) {
 | A space in an expression | Spaces are ignored, write `\x20` |
 | Waiting for an exception on bad input | A character that no rule matches is a `Lexer.FRAG` token |
 | Counting lines and columns by hand | Every token has `line` and `column` from 1, and `start`, its index in the text |
+| Counting the position of an unexpected end by hand | `nextToken()` returned `undefined`: `lexer.getPosition()` is `{ start, line, column }` of the end |
+| Printing the `text` of a `FRAG` that is an emoji | It is a half of the character: `String.fromCodePoint(input.codePointAt(token.start))` |
+| `import './lexer.js'` when Node.js runs `.ts` files without a build | `import './lexer.ts'`. For `tsc`, Vite and esbuild `./lexer.js` is right |
 | Changing `token.ids` | The array is shared between tokens, copy it first |
 | `^`, `$`, `(?:...)`, `*?`, `\b`, `\uXXXX` | Not supported. `^` and `$` are ordinary characters outside of `[...]` |
 | `.` for "any character except a line break" | `.` matches line breaks too, use `[^\r\n]` |

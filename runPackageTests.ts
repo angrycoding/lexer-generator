@@ -70,6 +70,20 @@ try {
 	write('out/run.mjs', fs.readFileSync(file('out/skill.js'), 'utf8').replace("'./lexer'", "'./lexer.js'"));
 	assert.equal(succeed('node out/run.mjs'), 'keyword if\nid x1\nother "a b"\n');
 
+	// the import that the command advises for node without a build
+	const advice = succeed('npx ts-lexer-generator tokens.grammar -o direct.ts');
+	assert(advice.includes("'./direct.js'"));
+	const [, source] = advice.match(/or '(\.\/direct\.ts)'/) ?? [];
+	assert(source, advice);
+	write('direct-run.ts', `import Lexer, { type Token } from '${source}';
+const lexer = new Lexer();
+lexer.init('if');
+const token: Token | undefined = lexer.nextToken();
+console.log(token?.text, lexer.getPosition().column);`);
+	assert.equal(succeed('node --no-warnings direct-run.ts'), 'if 3\n');
+	succeed(`${tsc} --noEmit --allowImportingTsExtensions --module nodenext direct-run.ts`);
+	assert(!succeed('npx ts-lexer-generator tokens.grammar -o direct.js').includes(' or '));
+
 	// mistakes come with a reason, and nothing is written
 	const cli = 'npx ts-lexer-generator';
 	write('broken.grammar', 'a := (b\nid = x\n');

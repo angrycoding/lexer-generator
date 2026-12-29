@@ -110,13 +110,16 @@ if (!output) {
 	}
 
 	const names = [...new Set(rules.flatMap(rule => rule.slice(0, -1)))];
-	const module = path.basename(output).replace(/ts$/, 'js');
+	const file = path.basename(output);
+	const module = file.replace(/ts$/, 'js');
+	// tsc, vite and esbuild take the name of the compiled file, node runs the source
+	const hint = module === file ? '' : ` // or './${file}' if Node.js runs TypeScript without a build`;
 
 	console.info(`${output} is ready. Token ids: ${[...names, 'FRAG'].map(x => `Lexer.${x}`).join(', ')}
 
 Use it:
 
-  import Lexer from './${module}';
+  import Lexer from './${module}';${hint}
 
   const lexer = new Lexer();
   lexer.init('some text');

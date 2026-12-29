@@ -6,6 +6,7 @@
 - A grammar is one `name := expression` per line, for example `number := \d+(\.\d+)?`
 - Use it: `lexer.init(text)`, then `lexer.nextToken()` until it returns `undefined`
 - A token is `{ ids, text, start, line, column }`, `ids` are all the matching rules. Check it with `token.ids.includes(Lexer.NUMBER)`
+- Position of the end of the text, for "unexpected end" errors: `lexer.getPosition()`
 
 ## Docs
 

@@ -157,9 +157,9 @@ for (const [rule, message] of errorCases) {
 }
 
 check(
-	'comments in the header',
-	parseGrammar('// one  number\nx := \\d +').code.includes('/*\n// one  number\nx:=\\d+\n*/'),
-	true
+	'grammar in the header is as written',
+	parseGrammar('\n// one  number\nx   := \\d +  \r\n\n\teq := = // *' + '/\n').code.split('\n\nconst ')[0],
+	'/*\n// one  number\nx   := \\d +\n\n\teq := = // *\\/\n*/'
 );
 
 {
@@ -181,6 +181,28 @@ check(
 	check('positions after \\r\\n', positions('a\r\nb'), ['1:1 a', '1:2 \r', '1:3 \n', '2:1 b']);
 	check('positions after \\r', positions('a\rb'), ['1:1 a', '1:2 \r', '2:1 b']);
 	check('positions after a multiline token', positions('"a\n\nb"c'), ['1:1 "a\n\nb"', '3:3 c']);
+
+	// position of the next token, then of the end
+	const nextPositions = (input: string) => {
+		const lexer = new Lexer();
+		lexer.init(input);
+		const result: string[] = [];
+		do {
+			const { start, line, column } = lexer.getPosition();
+			result.push(`${start} ${line}:${column}`);
+		} while (lexer.nextToken());
+		return result;
+	}
+
+	check('position of the end', nextPositions('ab c'), ['0 1:1', '2 1:3', '3 1:4', '4 1:5']);
+	check('position of the end after a line break', nextPositions('a\n'), ['0 1:1', '1 1:2', '2 2:1']);
+	check('position of the end after FRAG', nextPositions('?'), ['0 1:1', '1 1:2']);
+	check('position of the end of an empty text', nextPositions(''), ['0 1:1']);
+
+	// an emoji is two FRAG tokens, the README tells how to get it whole
+	const emoji = tokenize(Lexer, 'a😀');
+	check('emoji', emoji.map(x => x.text), ['a', '\ud83d', '\ude00']);
+	check('whole emoji', String.fromCodePoint('a😀'.codePointAt(emoji[1].start)!), '😀');
 
 	// the lexer reads "a\n\n" looking for the "1" and goes back
 	const { Lexer: Backtracking } = createLexer('long := a\\n\\n1\nword := a\nspace := \\s');

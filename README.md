@@ -69,7 +69,16 @@ No command line at hand? The [demo page](https://angrycoding.github.io/lexer-gen
 npx ts-lexer-generator <grammar> -o <lexer>
 ```
 
-The extension of the output file sets the language: `.ts` and `.mts` for TypeScript, `.js` and `.mjs` for JavaScript. The file is an ES module. An existing file is overwritten, so change the grammar and not the lexer.
+The extension of the output file sets the language: `.ts` and `.mts` for TypeScript, `.js` and `.mjs` for JavaScript. The file is an ES module.
+
+How to import a TypeScript lexer depends on what runs your code:
+
+| | Import |
+| --- | --- |
+| `tsc`, Vite, esbuild, `tsx` | `./lexer.js` |
+| `node file.ts`, without a build | `./lexer.ts`, and `"allowImportingTsExtensions": true` with `"noEmit": true` in `tsconfig.json` to check types |
+
+An existing file is overwritten, so change the grammar and not the lexer.
 
 If a rule is broken, the command prints the reason, writes nothing and exits with code 1.
 
@@ -97,6 +106,7 @@ const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
 | --- | --- |
 | `init(text)` | Sets the text and starts from its beginning |
 | `nextToken()` | Returns the next token, or `undefined` at the end of the text |
+| `getPosition()` | `{ start, line, column }` of the next token. After the last token, of the end of the text |
 | `Lexer.NAME` | Id of the rule `name`. Names are converted to upper case |
 | `Lexer.FRAG` | Id of a character that no rule matches |
 
@@ -218,6 +228,23 @@ Write both rules, `keyword := if|else` and `id := [a-z]+`. The text `if` gets bo
 ### How do I report a syntax error?
 
 A `FRAG` token is a character that no rule matches. The lexer does not stop at it, so your code decides what to do. Its `line` and `column` tell the user where the mistake is.
+
+### How do I report an unexpected end of the text?
+
+`nextToken()` returns `undefined` there, so ask the lexer for the position:
+
+```js
+const { line, column } = lexer.getPosition();
+throw new Error(`Unexpected end at ${line}:${column}`);
+```
+
+### Why does an emoji come back as two `FRAG` tokens?
+
+A `FRAG` is one UTF-16 code unit, and an emoji takes two. To show the whole character, take it from the text by the position of the first token:
+
+```js
+String.fromCodePoint(text.codePointAt(token.start)) // text is what you passed to init()
+```
 
 ### How do I get the position of a token?
 
