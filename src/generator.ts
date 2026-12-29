@@ -1,7 +1,6 @@
 import parseRegExp from "./re2ast";
 import AST2NFA from "./ast2nfa";
 import Lexer from './lexer';
-import beautify from 'js-beautify';
 
 type TransitionTable = {
 	table: number[],
@@ -192,6 +191,19 @@ export const parseRules = (grammar: string): { rules: Rule[], errors: string[] }
 	return { rules, errors };
 }
 
+// Lines of the table, up to 100 characters each
+const formatNumbers = (numbers: number[]): string => {
+	const lines = [''];
+	for (const number of numbers) {
+		const item = `${number},`;
+		const last = lines[lines.length - 1];
+		if (!last) lines[lines.length - 1] = `    ${item}`;
+		else if (last.length + item.length < 100) lines[lines.length - 1] += ` ${item}`;
+		else lines.push(`    ${item}`);
+	}
+	return lines.join('\n').replace(/,$/, '');
+}
+
 type Options = {
 	// false: generate plain JavaScript
 	typescript?: boolean
@@ -214,179 +226,164 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 		// keep the header open; "\/" means the same as "/" in a grammar
 		.replace(/\*\//g, '*\\/');
 
-	const code = beautify(`
-
-/*
+	// not indented: this is how it goes to the output
+	const code = `/*
 ${description}
 */
 
-		const transitionTable = new Int32Array(${JSON.stringify(table, null, '\t')});
-		const transitionTableLength = ${table.length};
-		const startSet = ${JSON.stringify(closure(table, [0]))};
-	
-		const closure = (input${type(': number[]')}) => {
-			for (const offset of input) {
-				for (let c = Math.abs(offset); c < transitionTableLength; c++) {
-					const shift = transitionTable[c];
-					if (shift >= 0) break;
-					if (!input.includes(shift)) {
-						input.push(shift);
-					}
-				}
-			}
-		}
+const transitionTable = new Int32Array([
+${formatNumbers(table)}
+]);
+const transitionTableLength = ${table.length};
+const startSet = ${JSON.stringify(closure(table, [0]))};
 
-		const goto = (input${type(': number[]')}, code${type(': number')}) => {
-			const output${type(': number[]')} = [];
-			for (const offset of input) {
-				for (let c = Math.abs(offset); c < transitionTableLength; c++) {
+const closure = (input${type(': number[]')}) => {
+    for (const offset of input) {
+        for (let c = Math.abs(offset); c < transitionTableLength; c++) {
+            const shift = transitionTable[c];
+            if (shift >= 0) break;
+            if (!input.includes(shift)) {
+                input.push(shift);
+            }
+        }
+    }
+}
 
-					const first = transitionTable[c];
-					if (first === 0) break;
-					if (first < 0) continue;
-					const second = transitionTable[c + 1];
+const goto = (input${type(': number[]')}, code${type(': number')}) => {
+    const output${type(': number[]')} = [];
+    for (const offset of input) {
+        for (let c = Math.abs(offset); c < transitionTableLength; c++) {
+            const first = transitionTable[c];
+            if (first === 0) break;
+            if (first < 0) continue;
+            const second = transitionTable[c + 1];
 
-					if (second > 0) {
+            if (second > 0) {
+                if (code >= first && code <= second) {
+                    const third = transitionTable[c + 2];
+                    if (!output.includes(third)) {
+                        output.push(third);
+                    }
+                }
 
-						if (code >= first && code <= second) {
-							const third = transitionTable[c + 2];
-							if (!output.includes(third)) {
-								output.push(third);
-							}
-						}
+                c += 2;
+            }
 
-						c += 2;
-					}
+            else if (second < 0) {
+                if (code === first) {
+                    if (!output.includes(second)) {
+                        output.push(second);
+                    }
+                }
 
-					else if (second < 0) {
+                c += 1;
+            }
+        }
+    }
 
-						if (code === first) {
-							if (!output.includes(second)) {
-								output.push(second);
-							}
-						}
+    if (output.length) closure(output);
+    return output;
+}
 
-						c += 1;
-					}
+// Characters that no rule tells apart share a class, so that states need one transition per class
+const classOf = new Uint16Array(65537);
+const classSample${type(': number[]')} = [];
 
-				}
-			}
+{
+    const isBoundary = new Uint8Array(65538);
+    isBoundary[1] = 1;
+    for (let c = 0; c < transitionTableLength; c++) {
+        const first = transitionTable[c];
+        if (first <= 0) continue;
+        const isRange = transitionTable[c + 1] > 0;
+        isBoundary[first] = 1;
+        isBoundary[(isRange ? transitionTable[c + 1] : first) + 1] = 1;
+        c += isRange ? 2 : 1;
+    }
+    for (let code = 1; code < classOf.length; code++) {
+        if (isBoundary[code]) classSample.push(code);
+        classOf[code] = classSample.length - 1;
+    }
+}
 
-			if (output.length) closure(output);
-			return output;
+// Sets of table offsets are turned into states on first use and then reused.
+// next: undefined - not computed yet, null - no transition
+${type('type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };\n\n')}const MAX_STATES = 2000;
+const states = new Map${type('<string, State>')}();
 
-		}
+const createState = (set${type(': number[]')})${type(': State')} => {
+    const key = set.join();
+    let state = states.get(key);
+    if (!state) {
+        state = {
+            set,
+            tokens: set.filter(a => Math.abs(a) >= transitionTableLength),
+            next: new Array(classSample.length).fill(undefined)
+        };
+        states.set(key, state);
+    }
+    return state;
+}
 
-		// Characters that no rule tells apart share a class, so that states need one transition per class
-		const classOf = new Uint16Array(65537);
-		const classSample${type(': number[]')} = [];
+let startState = createState(startSet);
 
-		{
-			const isBoundary = new Uint8Array(65538);
-			isBoundary[1] = 1;
-			for (let c = 0; c < transitionTableLength; c++) {
-				const first = transitionTable[c];
-				if (first <= 0) continue;
-				const isRange = transitionTable[c + 1] > 0;
-				isBoundary[first] = 1;
-				isBoundary[(isRange ? transitionTable[c + 1] : first) + 1] = 1;
-				c += isRange ? 2 : 1;
-			}
-			for (let code = 1; code < classOf.length; code++) {
-				if (isBoundary[code]) classSample.push(code);
-				classOf[code] = classSample.length - 1;
-			}
-		}
+const computeNext = (state${type(': State')}, charClass${type(': number')})${type(': State | null')} => {
+    // some grammars have exponentially many states, start over instead of eating all the memory
+    if (states.size >= MAX_STATES) {
+        states.clear();
+        startState = createState(startSet);
+    }
+    const set = goto(state.set, classSample[charClass]);
+    return state.next[charClass] = set.length ? createState(set) : null;
+}
 
-		// Sets of table offsets are turned into states on first use and then reused.
-		// next: undefined - not computed yet, null - no transition
-		${type('type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };')}
+class Lexer {
+    ${type('private ')}offset = 0;
+    ${type('private ')}inputLen = 0;
+    ${type('private ')}inputStr = '';
 
-		const MAX_STATES = 2000;
-		const states = new Map${type('<string, State>')}();
+    static FRAG = -1;
+${names.filter(name => name in ids).map(name => `    static ${name} = ${ids[name]};\n`).join('')}
+    init = (input${type(': string')}) => {
+        this.offset = 0;
+        this.inputStr = input;
+        this.inputLen = input.length;
+    }
 
-		const createState = (set${type(': number[]')})${type(': State')} => {
-			const key = set.join();
-			let state = states.get(key);
-			if (!state) {
-				state = {
-					set,
-					tokens: set.filter(a => Math.abs(a) >= transitionTableLength),
-					next: new Array(classSample.length).fill(undefined)
-				};
-				states.set(key, state);
-			}
-			return state;
-		}
+    nextToken = () => {
+        const { inputLen, inputStr, offset } = this;
 
-		let startState = createState(startSet);
+        if (offset >= inputLen) return;
 
-		const computeNext = (state${type(': State')}, charClass${type(': number')})${type(': State | null')} => {
-			// some grammars have exponentially many states, start over instead of eating all the memory
-			if (states.size >= MAX_STATES) {
-				states.clear();
-				startState = createState(startSet);
-			}
-			const set = goto(state.set, classSample[charClass]);
-			return state.next[charClass] = set.length ? createState(set) : null;
-		}
+        let state = startState;
+        let tokens${type(': number[] | undefined')};
+        let end = offset;
 
-		class Lexer {
-			${type('private ')}offset = 0;
-			${type('private ')}inputLen = 0;
-			${type('private ')}inputStr = '';
+        for (let c = offset; c < inputLen; c++) {
+            const charClass = classOf[inputStr.charCodeAt(c) + 1]; // codes in the table are shifted by 1
+            let next = state.next[charClass];
+            if (next === undefined) next = computeNext(state, charClass);
+            if (next === null) break;
+            state = next;
+            if (state.tokens.length) {
+                tokens = state.tokens;
+                end = c + 1;
+            }
+        }
 
-			static FRAG = -1;
+        if (!tokens) {
+            this.offset++;
+            return [Lexer.FRAG, inputStr[offset]];
+        }
 
-			${names.filter(name => name in ids).map(name => `static ${name} = ${ids[name]};`).join('\n')}
+        this.offset = end;
+        const text = inputStr.slice(offset, end);
+        // spreading is slow, and most tokens have just one name
+        return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
+    }
+}
 
-			init = (input${type(': string')}) => {
-				this.offset = 0;
-				this.inputStr = input;
-				this.inputLen = input.length;
-			}
-
-			nextToken = () => {
-
-				const { inputLen, inputStr, offset } = this;
-
-				if (offset >= inputLen) return;
-
-				let state = startState;
-				let tokens${type(': number[] | undefined')};
-				let end = offset;
-
-				for (let c = offset; c < inputLen; c++) {
-					const charClass = classOf[inputStr.charCodeAt(c) + 1]; // codes in the table are shifted by 1
-					let next = state.next[charClass];
-					if (next === undefined) next = computeNext(state, charClass);
-					if (next === null) break;
-					state = next;
-					if (state.tokens.length) {
-						tokens = state.tokens;
-						end = c + 1;
-					}
-				}
-
-				if (!tokens) {
-					this.offset++;
-					return [Lexer.FRAG, inputStr[offset]];
-				}
-
-				this.offset = end;
-				const text = inputStr.slice(offset, end);
-				// spreading is slow, and most tokens have just one name
-				return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
-
-			}
-
-		}
-
-
-		export default Lexer;
-
-	
-	`);
+export default Lexer;`;
 
 	return { code, errors };
 }

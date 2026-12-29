@@ -42,6 +42,9 @@ try {
 	const archive = fs.readdirSync(folder).find(x => x.endsWith('.tgz'));
 	succeed(`npm install --no-audit --no-fund ./${archive}`);
 
+	// the package has no dependencies
+	assert.deepEqual(fs.readdirSync(file('node_modules')).filter(x => !x.startsWith('.')), ['ts-lexer-generator']);
+
 	// README, quick start
 	const [grammar, command, example, expected] = readBlocks('README.md', 'Quick start');
 	write('tokens.grammar', grammar);

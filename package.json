@@ -1,6 +1,6 @@
 {
   "name": "ts-lexer-generator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generate a fast lexer (tokenizer) from regular expressions: one TypeScript or JavaScript file with no dependencies.",
   "keywords": [
     "lexer",
@@ -44,9 +44,6 @@
     "skills",
     "llms.txt"
   ],
-  "dependencies": {
-    "js-beautify": "^1.15.4"
-  },
   "packageManager": "yarn@1.22.22",
   "scripts": {
     "start": "vite",
@@ -63,7 +60,6 @@
   },
   "devDependencies": {
     "@dagrejs/dagre": "^3.1.5",
-    "@types/js-beautify": "^1.14.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",

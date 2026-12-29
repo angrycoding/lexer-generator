@@ -7,190 +7,18 @@ id:={space}*{name}({space}*,{space}*{name})*{space}*:={space}*
 */
 
 const transitionTable = new Int32Array([
-    -35,
-    33,
-    -181,
-    10,
-    -181,
-    98,
-    123,
-    -20,
-    66,
-    91,
-    -20,
-    37,
-    -20,
-    96,
-    -20,
-    33,
-    -46,
-    10,
-    -46,
-    0,
-    -182,
-    98,
-    123,
-    -20,
-    66,
-    91,
-    -20,
-    37,
-    -20,
-    96,
-    -20,
-    49,
-    58,
-    -20,
-    0,
-    98,
-    123,
-    -59,
-    66,
-    91,
-    -59,
-    37,
-    -59,
-    96,
-    -59,
-    0,
-    -35,
-    33,
-    -46,
-    10,
-    -46,
-    0,
-    -74,
-    -87,
-    33,
-    -90,
-    10,
-    -90,
-    0,
-    -52,
-    98,
-    123,
-    -59,
-    66,
-    91,
-    -59,
-    37,
-    -59,
-    96,
-    -59,
-    49,
-    58,
-    -59,
-    0,
-    -169,
-    33,
-    -74,
-    10,
-    -74,
-    0,
-    -74,
-    -128,
-    33,
-    -131,
-    10,
-    -131,
-    0,
-    45,
-    -96,
-    0,
-    -87,
-    33,
-    -90,
-    10,
-    -90,
-    0,
-    -102,
-    33,
-    -96,
-    10,
-    -96,
-    0,
-    98,
-    123,
-    -113,
-    66,
-    91,
-    -113,
-    37,
-    -113,
-    96,
-    -113,
-    0,
-    -80,
-    98,
-    123,
-    -113,
-    66,
-    91,
-    -113,
-    37,
-    -113,
-    96,
-    -113,
-    49,
-    58,
-    -113,
-    0,
-    45,
-    -137,
-    0,
-    -128,
-    33,
-    -131,
-    10,
-    -131,
-    0,
-    -143,
-    33,
-    -137,
-    10,
-    -137,
-    0,
-    98,
-    123,
-    -154,
-    66,
-    91,
-    -154,
-    37,
-    -154,
-    96,
-    -154,
-    0,
-    -80,
-    98,
-    123,
-    -154,
-    66,
-    91,
-    -154,
-    37,
-    -154,
-    96,
-    -154,
-    49,
-    58,
-    -154,
-    0,
-    59,
-    -172,
-    0,
-    62,
-    -175,
-    0,
-    -183,
-    33,
-    -175,
-    10,
-    -175,
-    0
+    -35, 33, -181, 10, -181, 98, 123, -20, 66, 91, -20, 37, -20, 96, -20, 33, -46, 10, -46, 0, -182,
+    98, 123, -20, 66, 91, -20, 37, -20, 96, -20, 49, 58, -20, 0, 98, 123, -59, 66, 91, -59, 37, -59,
+    96, -59, 0, -35, 33, -46, 10, -46, 0, -74, -87, 33, -90, 10, -90, 0, -52, 98, 123, -59, 66, 91,
+    -59, 37, -59, 96, -59, 49, 58, -59, 0, -169, 33, -74, 10, -74, 0, -74, -128, 33, -131, 10, -131,
+    0, 45, -96, 0, -87, 33, -90, 10, -90, 0, -102, 33, -96, 10, -96, 0, 98, 123, -113, 66, 91, -113,
+    37, -113, 96, -113, 0, -80, 98, 123, -113, 66, 91, -113, 37, -113, 96, -113, 49, 58, -113, 0,
+    45, -137, 0, -128, 33, -131, 10, -131, 0, -143, 33, -137, 10, -137, 0, 98, 123, -154, 66, 91,
+    -154, 37, -154, 96, -154, 0, -80, 98, 123, -154, 66, 91, -154, 37, -154, 96, -154, 49, 58, -154,
+    0, 59, -172, 0, 62, -175, 0, -183, 33, -175, 10, -175, 0
 ]);
 const transitionTableLength = 181;
-const startSet = [0, -35];
+const startSet = [0,-35];
 
 const closure = (input: number[]) => {
     for (const offset of input) {
@@ -208,14 +36,12 @@ const goto = (input: number[], code: number) => {
     const output: number[] = [];
     for (const offset of input) {
         for (let c = Math.abs(offset); c < transitionTableLength; c++) {
-
             const first = transitionTable[c];
             if (first === 0) break;
             if (first < 0) continue;
             const second = transitionTable[c + 1];
 
             if (second > 0) {
-
                 if (code >= first && code <= second) {
                     const third = transitionTable[c + 2];
                     if (!output.includes(third)) {
@@ -224,8 +50,9 @@ const goto = (input: number[], code: number) => {
                 }
 
                 c += 2;
-            } else if (second < 0) {
+            }
 
+            else if (second < 0) {
                 if (code === first) {
                     if (!output.includes(second)) {
                         output.push(second);
@@ -234,13 +61,11 @@ const goto = (input: number[], code: number) => {
 
                 c += 1;
             }
-
         }
     }
 
     if (output.length) closure(output);
     return output;
-
 }
 
 // Characters that no rule tells apart share a class, so that states need one transition per class
@@ -266,15 +91,10 @@ const classSample: number[] = [];
 
 // Sets of table offsets are turned into states on first use and then reused.
 // next: undefined - not computed yet, null - no transition
-type State = {
-    set: number[],
-    tokens: number[],
-    next: Array < State | null | undefined >
-};
+type State = { set: number[], tokens: number[], next: Array<State | null | undefined> };
 
 const MAX_STATES = 2000;
-const states = new Map < string,
-    State > ();
+const states = new Map<string, State>();
 
 const createState = (set: number[]): State => {
     const key = set.join();
@@ -308,7 +128,6 @@ class Lexer {
     private inputStr = '';
 
     static FRAG = -1;
-
     static SPACE = -181;
     static NAME = -182;
     static ID = -183;
@@ -320,12 +139,7 @@ class Lexer {
     }
 
     nextToken = () => {
-
-        const {
-            inputLen,
-            inputStr,
-            offset
-        } = this;
+        const { inputLen, inputStr, offset } = this;
 
         if (offset >= inputLen) return;
 
@@ -354,10 +168,7 @@ class Lexer {
         const text = inputStr.slice(offset, end);
         // spreading is slow, and most tokens have just one name
         return tokens.length === 1 ? [tokens[0], text] : [...tokens, text];
-
     }
-
 }
-
 
 export default Lexer;
