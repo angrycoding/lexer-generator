@@ -1,0 +1,17 @@
+# Lexer generator
+
+> npm package `ts-lexer-generator`. Makes a lexer (tokenizer) from regular expressions: one TypeScript or JavaScript file with no dependencies. The longest match wins, every matching rule is reported, characters that no rule matches come back as FRAG tokens. Lexer only, no parser.
+
+- Make a lexer: `npx ts-lexer-generator tokens.grammar -o lexer.ts`
+- A grammar is one `name := expression` per line, for example `number := \d+(\.\d+)?`
+- Use it: `lexer.init(text)`, then `lexer.nextToken()` until it returns `undefined`
+- A token is an array: ids of all the matching rules, then the text. Check it with `token.includes(Lexer.NUMBER)`
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/angrycoding/lexer-generator/main/README.md): quick start, grammar, differences from RegExp, recipes, FAQ
+- [Skill for agents](https://raw.githubusercontent.com/angrycoding/lexer-generator/main/skills/ts-lexer-generator/SKILL.md): when to use it, minimal example, common mistakes
+
+## Optional
+
+- [Demo page](https://angrycoding.github.io/lexer-generator/): edit a grammar and see the tokens

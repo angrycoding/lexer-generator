@@ -1,15 +1,51 @@
 {
-  "name": "lexer-generator",
+  "name": "ts-lexer-generator",
   "version": "0.1.0",
-  "private": true,
-  "homepage": "https://angrycoding.github.io/lexer-generator",
+  "description": "Generate a fast lexer (tokenizer) from regular expressions: one TypeScript or JavaScript file with no dependencies.",
+  "keywords": [
+    "lexer",
+    "lexer-generator",
+    "tokenizer",
+    "tokenizer-generator",
+    "scanner",
+    "lexical-analysis",
+    "regex",
+    "regular-expression",
+    "dfa",
+    "parser",
+    "compiler",
+    "code-generation",
+    "typescript",
+    "cli"
+  ],
+  "homepage": "https://github.com/angrycoding/lexer-generator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/angrycoding/lexer-generator.git"
+  },
+  "bugs": "https://github.com/angrycoding/lexer-generator/issues",
   "license": "Apache-2.0",
+  "author": "angrycoding",
   "funding": "https://github.com/sponsors/angrycoding",
+  "type": "module",
+  "bin": {
+    "ts-lexer-generator": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./npm/types.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "npm/types.d.ts",
+    "skills",
+    "llms.txt"
+  ],
   "dependencies": {
-    "@dagrejs/dagre": "^3.1.5",
-    "js-beautify": "^1.15.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "js-beautify": "^1.15.4"
   },
   "packageManager": "yarn@1.22.22",
   "scripts": {
@@ -17,17 +53,23 @@
     "typecheck": "tsc --noEmit -p .",
     "build": "vite build",
     "runTests": "node runTests.ts && node runGeneratorTests.ts",
-    "updateLexer": "node runGeneratorTests.ts --update"
+    "updateLexer": "node runGeneratorTests.ts --update",
+    "buildPackage": "vite build -c vite.package.mts",
+    "testPackage": "node runPackageTests.ts",
+    "prepack": "vite build -c vite.package.mts"
   },
   "engines": {
-    "node": ">=23.0.0"
+    "node": ">=18.3"
   },
   "devDependencies": {
+    "@dagrejs/dagre": "^3.1.5",
     "@types/js-beautify": "^1.14.3",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "typescript": "^5.9.0",
     "vite": "^8.4.6"
   }

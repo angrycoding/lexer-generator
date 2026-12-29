@@ -130,7 +130,7 @@ const parseGroup = (...skipChars: string[]): any => {
 	
 	if (nextCharIs('(')) {
 		const expression = parseExpression(...skipChars, ")");
-		if (!expression) throw("expression");
+		if (!expression) throw("expected an expression");
 		if (!nextCharIs(')')) throw("expected )");
 		return [AST_GROUP, expression];
 	}
@@ -166,7 +166,7 @@ const parseGroup = (...skipChars: string[]): any => {
 
 		}
 
-		if (!values.length) throw("EMPTY GROUP");
+		if (!values.length) throw("empty [...]");
 		if (!nextCharIs(']')) throw("missing ]");
 
 		if (inverse) {
@@ -215,8 +215,8 @@ const parseKleene = (...skipChars: string[]): any => {
 		const max = minMax[1] ? parseInt(minMax[1], 10) : 0;
 
 
-		if (!Number.isInteger(min)) throw "invalid num";
-		if (!Number.isInteger(max)) throw "invalid num";
+		if (!Number.isInteger(min)) throw "invalid number in {...}";
+		if (!Number.isInteger(max)) throw "invalid number in {...}";
 
 		return [AST_REPEAT, min, minMax.length === 1 ? min : max, value];
 	}

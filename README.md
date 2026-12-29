@@ -2,13 +2,17 @@
 
 [![CI](https://github.com/angrycoding/lexer-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/angrycoding/lexer-generator/actions/workflows/ci.yml)
 
-Describe your tokens with regular expressions and get a lexer: one TypeScript or JavaScript file with no dependencies.
+Writing a tokenizer by hand is slow and easy to get wrong. Describe your tokens with regular expressions instead and get a lexer: one fast TypeScript or JavaScript file with no dependencies.
 
-**[Try it in the browser](https://angrycoding.github.io/lexer-generator/)**: edit a grammar, see the tokens as you type, download the result.
+**[Try it in the browser](https://angrycoding.github.io/lexer-generator/)**: edit a grammar, see the tokens as you type, download the result. Or make it from the command line:
+
+```bash
+npx ts-lexer-generator tokens.grammar -o lexer.ts
+```
 
 [![Demo page: a grammar, a text and its tokens](docs/screenshot.png)](https://angrycoding.github.io/lexer-generator/)
 
-- **Nothing to install.** The generated file is self-contained, copy it into your project.
+- **No dependencies in your project.** The generated file is self-contained.
 - **Longest match wins**, so `<=` is one token and not `<` followed by `=`.
 - **Every matching rule is reported.** With `keyword := if` and `id := [a-z]+`, the text `if` is both.
 - **Never stops on bad input.** Characters that no rule matches come back as `FRAG` tokens.
@@ -17,7 +21,9 @@ Describe your tokens with regular expressions and get a lexer: one TypeScript or
 
 ## Quick start
 
-1. Open the [demo page](https://angrycoding.github.io/lexer-generator/) and enter a grammar:
+Requires Node.js 18.3 or newer. Works in an empty folder.
+
+1. Save the grammar as `tokens.grammar`:
 
    ```
    number := \d+(\.\d+)?
@@ -26,12 +32,16 @@ Describe your tokens with regular expressions and get a lexer: one TypeScript or
    space := \s+
    ```
 
-2. Download `lexer.ts` or `lexer.js`.
+2. Make the lexer:
 
-3. Use it:
+   ```bash
+   npx ts-lexer-generator tokens.grammar -o lexer.mjs
+   ```
+
+3. Save this as `example.mjs`:
 
    ```js
-   import Lexer from './lexer';
+   import Lexer from './lexer.mjs';
 
    const lexer = new Lexer();
    lexer.init('x = 2.5');
@@ -41,11 +51,45 @@ Describe your tokens with regular expressions and get a lexer: one TypeScript or
      const text = token[token.length - 1];
      console.log(text, token.includes(Lexer.NUMBER));
    }
-
-   // x false
-   // = false
-   // 2.5 true
    ```
+
+4. Run it with `node example.mjs`:
+
+   ```
+   x false
+   = false
+   2.5 true
+   ```
+
+No command line at hand? The [demo page](https://angrycoding.github.io/lexer-generator/) makes the same file.
+
+## Command line
+
+```bash
+npx ts-lexer-generator <grammar> -o <lexer>
+```
+
+The extension of the output file sets the language: `.ts` and `.mts` for TypeScript, `.js` and `.mjs` for JavaScript. The file is an ES module. An existing file is overwritten, so change the grammar and not the lexer.
+
+If a rule is broken, the command prints the reason, writes nothing and exits with code 1.
+
+To keep the lexer up to date, install the package with `npm install -D ts-lexer-generator` and add a script to `package.json`:
+
+```json
+"scripts": {
+  "lexer": "ts-lexer-generator src/tokens.grammar -o src/lexer.ts"
+}
+```
+
+## Use from code
+
+```js
+import { parseGrammar } from 'ts-lexer-generator';
+
+const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
+```
+
+`code` is the source of the lexer, TypeScript by default. `errors` lists the broken rules: they are left out of `code`, and the other rules keep working.
 
 ## Generated lexer
 
@@ -150,6 +194,32 @@ yarn install
 yarn start
 ```
 
+## FAQ
+
+### How do I skip whitespace and comments?
+
+Give them their own rules and skip these tokens in the loop: `if (token.includes(Lexer.SPACE)) continue;`. Without a rule for spaces every space comes back as `FRAG`.
+
+### How do I tell keywords from identifiers?
+
+Write both rules, `keyword := if|else` and `id := [a-z]+`. The text `if` gets both ids, so check `Lexer.KEYWORD` first. The text `iffy` is only an `ID`, because the longest match wins.
+
+### How do I report a syntax error?
+
+A `FRAG` token is a character that no rule matches. The lexer does not stop at it, so your code decides what to do.
+
+### How do I get the position of a token?
+
+Add up the lengths of the texts: tokens cover the whole input, nothing is skipped.
+
+### Does it build a parser too?
+
+No, only a lexer. Pass its tokens to a parser of your own.
+
+### Why does my rule with a space not match?
+
+Spaces in a grammar are ignored. Write `\x20` instead.
+
 ## How it works
 
 1. Each expression is parsed into a syntax tree ([src/re2ast](src/re2ast/index.ts)).
@@ -170,17 +240,12 @@ yarn runTests    # all tests
 yarn typecheck   # check types
 yarn build       # build the demo page
 yarn updateLexer # make src/lexer.ts from src/lexer.grammar
+yarn testPackage # pack the npm package and follow the quick start in an empty folder
 ```
 
 Every push to `main` is tested and then published to the [demo page](https://angrycoding.github.io/lexer-generator/).
 
 The tests run generated lexers on sample texts, compare character classes with `RegExp` on all 65536 characters, and compare 300 random expressions with `RegExp`.
-
-To generate code from a script, call `parseGrammar` from [src/generator.ts](src/generator.ts):
-
-```ts
-const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
-```
 
 Found a bug? [Open an issue](https://github.com/angrycoding/lexer-generator/issues) with the grammar and the text that show it.
 

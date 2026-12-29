@@ -165,7 +165,7 @@ check(
 check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors, [
 	'line 3: b = y: expected "name := expression"',
 	'line 5: d: expected "name := expression"',
-	'C := (: expression'
+	'C := (: expected an expression'
 ]);
 
 // automata for the demo page
