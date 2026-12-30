@@ -8,15 +8,16 @@ const REPOSITORY = 'https://github.com/angrycoding/lexer-generator';
 const MAX_TOKENS = 2000;
 const COLORS = 8;
 
-type Token = { names: string[], text: string, color: number };
+type Token = { names: string[], text: string, line: number, column: number, color: number };
 
 // Runs the generated lexer on the text
-const tokenize = (grammar: string, input: string): { names: string[], tokens: Token[], isCut: boolean } => {
+const tokenize = (grammar: string, input: string, ignored: string[] = []): { names: string[], tokens: Token[], isCut: boolean } => {
 	const { code } = parseGrammar(grammar, { typescript: false });
 	const Lexer = new Function(code.replace('export default Lexer;', 'return Lexer;'))();
 	const names = Object.keys(Lexer).filter(name => name !== 'FRAG');
 	const lexer = new Lexer();
-	lexer.init(input);
+	// a name can be left from another grammar
+	lexer.init(input, ...ignored.filter(name => names.includes(name)).map(name => Lexer[name]));
 	const tokens: Token[] = [];
 	for (let token: any; (token = lexer.nextToken());) {
 		if (tokens.length === MAX_TOKENS) return { names, tokens, isCut: true };
@@ -24,6 +25,8 @@ const tokenize = (grammar: string, input: string): { names: string[], tokens: To
 		tokens.push({
 			names: matched,
 			text: token.text,
+			line: token.line,
+			column: token.column,
 			color: matched.length ? names.indexOf(matched[0]) % COLORS : -1
 		});
 	}
@@ -45,16 +48,22 @@ const App = () => {
 	const [ input, setInput ] = useState(examples[0].input);
 	const [ typescript, setTypescript ] = useState(true);
 	const [ copyStatus, setCopyStatus ] = useState('');
+	const [ ignored, setIgnored ] = useState<string[]>([]);
 
 	// keeps typing smooth while the lexer is being generated
 	const deferredGrammar = useDeferredValue(grammar);
 	const deferredInput = useDeferredValue(input);
 
 	const { code, errors } = useMemo(() => parseGrammar(deferredGrammar, { typescript }), [deferredGrammar, typescript]);
-	const { names, tokens, isCut } = useMemo(() => tokenize(deferredGrammar, deferredInput), [deferredGrammar, deferredInput]);
+	const all = useMemo(() => tokenize(deferredGrammar, deferredInput), [deferredGrammar, deferredInput]);
+	const { names } = all;
+	const { tokens, isCut } = useMemo(() => (
+		ignored.length ? tokenize(deferredGrammar, deferredInput, ignored) : all
+	), [all, deferredGrammar, deferredInput, ignored]);
+	const initArguments = ['text', ...names.filter(name => ignored.includes(name)).map(name => `Lexer.${name}`)].join(', ');
 
 	// the longest token is the most interesting one to follow, unless it is too long to step through
-	const getSample = (name: string) => tokens
+	const getSample = (name: string) => all.tokens
 		.filter(x => x.names.includes(name) && x.text.length <= 40)
 		.reduce((result, { text }) => text.length > result.length ? text : result, '');
 
@@ -63,6 +72,10 @@ const App = () => {
 	const selectExample = (index: number) => {
 		setGrammar(examples[index].grammar);
 		setInput(examples[index].input);
+	}
+
+	const toggleIgnored = (name: string) => {
+		setIgnored(ignored.includes(name) ? ignored.filter(x => x !== name) : [...ignored, name]);
 	}
 
 	const copy = async () => {
@@ -138,14 +151,21 @@ const App = () => {
 
 			<section>
 				<h2>Tokens <small>{isCut ? `first ${MAX_TOKENS}` : tokens.length}</small></h2>
+				{names.length > 0 && <div className="ignored" role="group" aria-label="Rules to skip">
+					<span>Skip</span>
+					{names.map(name => (
+						<button key={name} aria-pressed={ignored.includes(name)} onClick={() => toggleIgnored(name)}>{name}</button>
+					))}
+					<code>lexer.init({initArguments})</code>
+				</div>}
 				{tokens.length > 0 ? <ol className="tokens">
 					{tokens.map((token, index) => (
 						<li key={index} className={colorClass(token)}>
 							<code>{printable(token.text)}</code>
-							<span>{label(token)}</span>
+							<span>{label(token)} <small title="Line and column">{token.line}:{token.column}</small></span>
 						</li>
 					))}
-				</ol> : <p className="empty">Type some text to see its tokens.</p>}
+				</ol> : <p className="empty">{all.tokens.length ? 'All tokens are skipped.' : 'Type some text to see its tokens.'}</p>}
 				{tokens.some(x => !x.names.length) && <p className="hint">
 					FRAG is a part of the text that no rule matches.
 				</p>}

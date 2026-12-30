@@ -47,7 +47,7 @@ header, main {
 
 main { padding-bottom: 48px; }
 
-header, nav, .examples, .codeHeader, .actions {
+header, nav, .examples, .ignored, .codeHeader, .actions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -66,7 +66,9 @@ header p { margin: 4px 0 0; color: var(--muted); }
 a { color: var(--accent); }
 
 section { min-width: 0; margin-top: 24px; }
-.examples span { margin-right: 4px; color: var(--muted); }
+.examples span, .ignored span { margin-right: 4px; color: var(--muted); }
+.ignored { margin-bottom: 12px; }
+.ignored code { margin-left: 4px; color: var(--muted); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
 
 .columns {
 	display: grid;
@@ -142,6 +144,7 @@ textarea { height: 240px; resize: vertical; }
 
 .token code { font: 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .token span { font-size: 12px; line-height: 1.4; }
+.token small { margin-left: 4px; font-size: inherit; opacity: 0.8; }
 
 .color0 { --hue: 185; }
 .color1 { --hue: 75; }
