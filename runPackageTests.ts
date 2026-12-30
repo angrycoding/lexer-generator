@@ -64,7 +64,7 @@ try {
 	write('skill.ts', skillExample);
 	write('types.ts', `import { parseGrammar } from 'ts-lexer-generator';\nexport const code: string = parseGrammar('a := b').code;`);
 	write('package.json', JSON.stringify({ ...JSON.parse(fs.readFileSync(file('package.json'), 'utf8')), type: 'module' }));
-	const tsc = `node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --strict --target es2022 --lib es2022,dom`;
+	const tsc = `node "${path.join(root, 'node_modules/typescript/bin/tsc')}" --strict --noImplicitReturns --noUnusedLocals --target es2022 --lib es2022,dom`;
 	succeed(`${tsc} --noEmit --module nodenext types.ts`);
 	succeed(`${tsc} --module esnext --moduleResolution bundler --outDir out skill.ts`);
 	write('out/run.mjs', fs.readFileSync(file('out/skill.js'), 'utf8').replace("'./lexer'", "'./lexer.js'"));

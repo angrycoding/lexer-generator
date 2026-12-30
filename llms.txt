@@ -1,10 +1,10 @@
 # Lexer generator
 
-> npm package `ts-lexer-generator`. Makes a lexer (tokenizer) from regular expressions: one TypeScript or JavaScript file with no dependencies. The longest match wins, every matching rule is reported, characters that no rule matches come back as FRAG tokens. Lexer only, no parser.
+> npm package `ts-lexer-generator`. Makes a lexer (tokenizer) from regular expressions: one TypeScript or JavaScript file with no dependencies. The longest match wins, every matching rule is reported, parts of the text that no rule matches come back as FRAG tokens. Lexer only, no parser.
 
 - Make a lexer: `npx ts-lexer-generator tokens.grammar -o lexer.ts`
 - A grammar is one `name := expression` per line, for example `number := \d+(\.\d+)?`
-- Use it: `lexer.init(text)`, then `lexer.nextToken()` until it returns `undefined`
+- Use it: `lexer.init(text, Lexer.SPACE)`, then `lexer.nextToken()` until it returns `undefined`. Tokens with the ids passed after the text are skipped
 - A token is `{ ids, text, start, line, column }`, `ids` are all the matching rules. Check it with `token.ids.includes(Lexer.NUMBER)`
 - Position of the end of the text, for "unexpected end" errors: `lexer.getPosition()`
 

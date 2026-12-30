@@ -147,7 +147,7 @@ const App = () => {
 					))}
 				</ol> : <p className="empty">Type some text to see its tokens.</p>}
 				{tokens.some(x => !x.names.length) && <p className="hint">
-					FRAG is a character that no rule matches.
+					FRAG is a part of the text that no rule matches.
 				</p>}
 			</section>
 

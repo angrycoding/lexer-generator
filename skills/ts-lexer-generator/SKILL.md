@@ -41,11 +41,10 @@ The output is TypeScript for `.ts` and `.mts`, JavaScript for `.js` and `.mjs`. 
 import Lexer from './lexer';
 
 const lexer = new Lexer();
-lexer.init('if x1 "a b"');
+lexer.init('if x1 "a b"', Lexer.SPACE); // skips spaces
 
 for (let token; (token = lexer.nextToken());) {
 	const { ids, text, line, column } = token;
-	if (ids.includes(Lexer.SPACE)) continue;
 	if (ids.includes(Lexer.FRAG)) throw new Error(`unexpected ${text} at ${line}:${column}`);
 	if (ids.includes(Lexer.KEYWORD)) console.log('keyword', text);
 	else if (ids.includes(Lexer.ID)) console.log('id', text);
@@ -62,10 +61,10 @@ for (let token; (token = lexer.nextToken());) {
 | Expecting the first rule to win | The longest match wins. For equal lengths all ids are returned, check the more important one first |
 | `Lexer.number` | Names are in upper case: `Lexer.NUMBER` |
 | A space in an expression | Spaces are ignored, write `\x20` |
-| Waiting for an exception on bad input | A character that no rule matches is a `Lexer.FRAG` token |
+| Waiting for an exception on bad input | A part of the text that no rule matches is a `Lexer.FRAG` token |
+| Skipping spaces and comments in the loop | `lexer.init(text, Lexer.SPACE, Lexer.COMMENT)`. The rules for them are still needed |
 | Counting lines and columns by hand | Every token has `line` and `column` from 1, and `start`, its index in the text |
 | Counting the position of an unexpected end by hand | `nextToken()` returned `undefined`: `lexer.getPosition()` is `{ start, line, column }` of the end |
-| Printing the `text` of a `FRAG` that is an emoji | It is a half of the character: `String.fromCodePoint(input.codePointAt(token.start))` |
 | `import './lexer.js'` when Node.js runs `.ts` files without a build | `import './lexer.ts'`. For `tsc`, Vite and esbuild `./lexer.js` is right |
 | Changing `token.ids` | The array is shared between tokens, copy it first |
 | `^`, `$`, `(?:...)`, `*?`, `\b`, `\uXXXX` | Not supported. `^` and `$` are ordinary characters outside of `[...]` |

@@ -55,7 +55,7 @@ const tokenCases: Array<[string, string, string[]]> = [
 	// wildcard and negated classes
 	['x := .', 'aя\u0000\uffff\n', ['X:a', 'X:я', 'X:\u0000', 'X:\uffff', 'X:\n']],
 	['x := [^a]', 'ab', ['FRAG:a', 'X:b']],
-	['x := [^a-zb]+', 'ab1cz2', ['FRAG:a', 'FRAG:b', 'X:1', 'FRAG:c', 'FRAG:z', 'X:2']],
+	['x := [^a-zb]+', 'ab1cz2', ['FRAG:ab', 'X:1', 'FRAG:cz', 'X:2']],
 	['x := "[^"]*"', 'a"b c"d', ['FRAG:a', 'X:"b c"', 'FRAG:d']],
 	// alternation
 	['x := ab|c', 'abc', ['X:ab', 'X:c']],
@@ -83,7 +83,7 @@ const tokenCases: Array<[string, string, string[]]> = [
 	// character class escapes
 	['num := \\d+\nid := \\w+\nws := \\s+', 'a_1 \t\n12', ['ID:a_1', 'WS: \t\n', 'ID+NUM:12']],
 	['x := \\s|a', ' a\tb', ['X: ', 'X:a', 'X:\t', 'FRAG:b']],
-	['x := \\d{2}\\t', '12\t1t', ['X:12\t', 'FRAG:1', 'FRAG:t']],
+	['x := \\d{2}\\t', '12\t1t', ['X:12\t', 'FRAG:1t']],
 	['x := \\\\d', '\\d1', ['X:\\d', 'FRAG:1']],
 	['d := \\d\nx := {d}+\\.{d}+', '10.25', ['X:10.25']],
 	// blank lines, spaces, tabs and line endings
@@ -101,6 +101,13 @@ const tokenCases: Array<[string, string, string[]]> = [
 	// comment terminator in the grammar
 	['x := /\\*[^*]*\\*/', '/* a */b', ['X:/* a */', 'FRAG:b']],
 	['num := [0-9]+(\\.[0-9]+)?\nid := [a-z]+\nop := [+*/\\-]', 'p*2/1.5-x', ['ID:p', 'OP:*', 'NUM:2', 'OP:/', 'NUM:1.5', 'OP:-', 'ID:x']],
+	// everything that no rule matches up to the next token is one FRAG
+	['x := a', 'bcadd', ['FRAG:bc', 'X:a', 'FRAG:dd']],
+	['x := abc', 'ababcab', ['FRAG:ab', 'X:abc', 'FRAG:ab']],
+	['x := a\ns := \\s', '? ?a', ['FRAG:?', 'S: ', 'FRAG:?', 'X:a']],
+	['x := a', '\u{1f600}\u{1f600}a', ['FRAG:\u{1f600}\u{1f600}', 'X:a']],
+	// an empty match is not a token
+	['x := a*', 'bba', ['FRAG:bb', 'X:a']],
 	['x := a', '', []]
 ];
 
@@ -126,9 +133,11 @@ for (const expression of [
 ]) {
 	const regexp = new RegExp(`^${expression}$`, 's'); // the dot matches line breaks too
 	const { Lexer, errors } = createLexer(`x := ${expression}`);
-	const wrong = tokenize(Lexer, allChars).flatMap(({ ids: [ id ], text }, code) => (
-		text === allChars[code] && (id === Lexer.X) === regexp.test(text) ? [] : [code]
-	));
+	const wrong = tokenize(Lexer, allChars).flatMap(({ ids: [ id ], text, start }) => {
+		// characters that do not match go together, the others one by one
+		if (id === Lexer.X && text.length !== 1) return [start];
+		return Array.from({ length: text.length }, (_, i) => start + i).filter(code => (id === Lexer.X) !== regexp.test(allChars[code]));
+	});
 	check(`all characters ${expression}`, wrong.slice(0, 10), []);
 	check(`all characters ${expression} errors`, errors, []);
 }
@@ -174,7 +183,7 @@ check(
 	check('token', tokenize(Lexer, 'a\nbc')[2], { ids: [Lexer.WORD], text: 'bc', start: 2, line: 2, column: 1 });
 	check('FRAG token', tokenize(Lexer, 'a?')[1], { ids: [Lexer.FRAG], text: '?', start: 1, line: 1, column: 2 });
 	check('positions', positions('ab c'), ['1:1 ab', '1:3  ', '1:4 c']);
-	check('positions of FRAG', positions('a??\n?'), ['1:1 a', '1:2 ?', '1:3 ?', '1:4 \n', '2:1 ?']);
+	check('positions of FRAG', positions('a??\n?'), ['1:1 a', '1:2 ??', '1:4 \n', '2:1 ?']);
 	check('positions in an empty text', positions(''), []);
 	check('positions after \\n', positions('a\n\nb'), ['1:1 a', '1:2 \n', '2:1 \n', '3:1 b']);
 	// \r\n is one line break, also between two tokens
@@ -199,10 +208,32 @@ check(
 	check('position of the end after FRAG', nextPositions('?'), ['0 1:1', '1 1:2']);
 	check('position of the end of an empty text', nextPositions(''), ['0 1:1']);
 
-	// an emoji is two FRAG tokens, the README tells how to get it whole
-	const emoji = tokenize(Lexer, 'a😀');
-	check('emoji', emoji.map(x => x.text), ['a', '\ud83d', '\ude00']);
-	check('whole emoji', String.fromCodePoint('a😀'.codePointAt(emoji[1].start)!), '😀');
+	// line breaks inside of FRAG
+	const { Lexer: OnlyA } = createLexer('a := a');
+	check('positions after a multiline FRAG', tokenize(OnlyA, '?\n\r\n?a\r\na').map(({ line, column, text }) => `${line}:${column} ${text}`), [
+		'1:1 ?\n\r\n?', '3:2 a', '3:3 \r\n', '4:1 a'
+	]);
+
+	// ignored tokens
+	const ignoring = (input: string, ...ignored: number[]) => {
+		const lexer = new Lexer();
+		lexer.init(input, ...ignored);
+		const result: string[] = [];
+		for (let token; (token = lexer.nextToken());) result.push(`${token.line}:${token.column} ${token.text}`);
+		const { line, column } = lexer.getPosition();
+		return [...result, `${line}:${column} end`];
+	}
+	check('ignored spaces', ignoring(' a\n  b? ', Lexer.SPACE), ['1:2 a', '2:3 b', '2:4 ?', '2:6 end']);
+	check('several ignored ids', ignoring('a "b" ??c', Lexer.SPACE, Lexer.STRING, Lexer.FRAG), ['1:1 a', '1:9 c', '1:10 end']);
+	check('only ignored tokens', ignoring(' \n ', Lexer.SPACE), ['2:2 end']);
+	{
+		const { Lexer } = createLexer('key := if\nid := [a-z]+\nspace := \\s');
+		const lexer = new Lexer();
+		lexer.init('if b', Lexer.KEY, Lexer.SPACE);
+		check('one of the ids is ignored', lexer.nextToken().text, 'b');
+		lexer.init('if b');
+		check('init without ignored ids', lexer.nextToken().text, 'if');
+	}
 
 	// the lexer reads "a\n\n" looking for the "1" and goes back
 	const { Lexer: Backtracking } = createLexer('long := a\\n\\n1\nword := a\nspace := \\s');

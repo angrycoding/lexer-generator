@@ -130,6 +130,16 @@ const isLineBreak = (input: string, offset: number) => {
     return code === 10 || (code === 13 && input.charCodeAt(offset + 1) !== 10);
 }
 
+// Plain loops are faster here than some() and includes()
+const hasCommon = (a: number[], b: number[]) => {
+    for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < b.length; j++) {
+            if (a[i] === b[j]) return true;
+        }
+    }
+    return false;
+}
+
 export type Token = {
     // ids of all the rules that match. Shared between tokens, so do not change it
     ids: readonly number[],
@@ -147,74 +157,98 @@ class Lexer {
     private inputStr = '';
     private line = 1;
     private lineStart = 0;
+    private ignored: number[] = [];
 
     static FRAG = -1;
     static SPACE = -181;
     static NAME = -182;
     static ID = -183;
 
-    init = (input: string) => {
+    // nextToken() skips the tokens that have any of the ignored ids
+    init = (input: string, ...ignored: number[]) => {
         this.offset = 0;
         this.inputStr = input;
         this.inputLen = input.length;
         this.line = 1;
         this.lineStart = 0;
+        this.ignored = ignored;
+    }
+
+    // Can a token start here
+    private hasMatch = (offset: number) => {
+        const { inputLen, inputStr } = this;
+        let state = startState;
+        for (let c = offset; c < inputLen; c++) {
+            const charClass = classOf[inputStr.charCodeAt(c) + 1];
+            let next = state.next[charClass];
+            if (next === undefined) next = computeNext(state, charClass);
+            if (next === null) return false;
+            if (next.tokens.length) return true;
+            state = next;
+        }
+        return false;
     }
 
     nextToken = (): Token | undefined => {
-        const { inputLen, inputStr, offset } = this;
+        const { inputLen, inputStr, ignored } = this;
 
-        if (offset >= inputLen) return;
+        while (this.offset < inputLen) {
+            const { offset, line, lineStart } = this;
+            const column = offset - lineStart + 1;
 
-        const { line, lineStart } = this;
-        const column = offset - lineStart + 1;
+            let state = startState;
+            let tokens: number[] | undefined;
+            let end = offset;
 
-        let state = startState;
-        let tokens: number[] | undefined;
-        let end = offset;
+            // The loop can read more than the token takes, so there are two positions: of the character and of the end
+            let currentLine = line;
+            let currentStart = lineStart;
+            let endLine = line;
+            let endStart = lineStart;
 
-        // The loop can read more than the token takes, so there are two positions: of the character and of the end
-        let currentLine = line;
-        let currentStart = lineStart;
-        let endLine = line;
-        let endStart = lineStart;
-
-        for (let c = offset; c < inputLen; c++) {
-            const code = inputStr.charCodeAt(c);
-            const charClass = classOf[code + 1]; // codes in the table are shifted by 1
-            let next = state.next[charClass];
-            if (next === undefined) next = computeNext(state, charClass);
-            if (next === null) break;
-            state = next;
-            if (code <= 13 && isLineBreak(inputStr, c)) {
-                currentLine++;
-                currentStart = c + 1;
+            for (let c = offset; c < inputLen; c++) {
+                const code = inputStr.charCodeAt(c);
+                const charClass = classOf[code + 1]; // codes in the table are shifted by 1
+                let next = state.next[charClass];
+                if (next === undefined) next = computeNext(state, charClass);
+                if (next === null) break;
+                state = next;
+                if (code <= 13 && isLineBreak(inputStr, c)) {
+                    currentLine++;
+                    currentStart = c + 1;
+                }
+                if (state.tokens.length) {
+                    tokens = state.tokens;
+                    end = c + 1;
+                    endLine = currentLine;
+                    endStart = currentStart;
+                }
             }
-            if (state.tokens.length) {
-                tokens = state.tokens;
-                end = c + 1;
-                endLine = currentLine;
-                endStart = currentStart;
+
+            if (!tokens) {
+                // everything up to the next match is one token
+                do {
+                    if (isLineBreak(inputStr, end++)) {
+                        this.line++;
+                        this.lineStart = end;
+                    }
+                } while (end < inputLen && !this.hasMatch(end));
+                this.offset = end;
+                if (ignored.length && hasCommon(fragIds, ignored)) continue;
+                return { ids: fragIds, text: inputStr.slice(offset, end), start: offset, line, column };
             }
+
+            this.offset = end;
+            this.line = endLine;
+            this.lineStart = endStart;
+            if (ignored.length && hasCommon(tokens, ignored)) continue;
+            return { ids: tokens, text: inputStr.slice(offset, end), start: offset, line, column };
         }
 
-        if (!tokens) {
-            this.offset++;
-            if (isLineBreak(inputStr, offset)) {
-                this.line++;
-                this.lineStart = offset + 1;
-            }
-            return { ids: fragIds, text: inputStr[offset], start: offset, line, column };
-        }
-
-        this.offset = end;
-        this.line = endLine;
-        this.lineStart = endStart;
-        const text = inputStr.slice(offset, end);
-        return { ids: tokens, text, start: offset, line, column };
+        return;
     }
 
-    // Where the next token starts. After the last one it is the end of the text
+    // The place right after the last token. When there are no more tokens, the end of the text
     getPosition = () => {
         const { offset, line, lineStart } = this;
         return { start: offset, line, column: offset - lineStart + 1 };

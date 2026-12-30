@@ -16,7 +16,7 @@ npx ts-lexer-generator tokens.grammar -o lexer.ts
 - **Longest match wins**, so `<=` is one token and not `<` followed by `=`.
 - **Every matching rule is reported.** With `keyword := if` and `id := [a-z]+`, the text `if` is both.
 - **Positions included.** Every token knows its line and column.
-- **Never stops on bad input.** Characters that no rule matches come back as `FRAG` tokens.
+- **Never stops on bad input.** The parts that no rule matches come back as `FRAG` tokens.
 - **You can see how it works.** The demo page draws the automaton of a rule and walks through a text step by step.
 - **Mistakes are visible.** Broken rules are listed with the reason, the other rules keep working.
 
@@ -45,10 +45,9 @@ Requires Node.js 18.3 or newer. Works in an empty folder.
    import Lexer from './lexer.mjs';
 
    const lexer = new Lexer();
-   lexer.init('x = 2.5');
+   lexer.init('x = 2.5', Lexer.SPACE); // skips spaces
 
    for (let token; (token = lexer.nextToken());) {
-     if (token.ids.includes(Lexer.SPACE)) continue;
      console.log(token.text, token.ids.includes(Lexer.NUMBER), `${token.line}:${token.column}`);
    }
    ```
@@ -104,11 +103,11 @@ const { code, errors } = parseGrammar('number := \\d+', { typescript: false });
 
 | Member | Description |
 | --- | --- |
-| `init(text)` | Sets the text and starts from its beginning |
+| `init(text, ...ignored)` | Sets the text and starts from its beginning. `nextToken()` skips the tokens that have any of the `ignored` ids |
 | `nextToken()` | Returns the next token, or `undefined` at the end of the text |
-| `getPosition()` | `{ start, line, column }` of the next token. After the last token, of the end of the text |
+| `getPosition()` | `{ start, line, column }` of the place right after the last token. When there are no more tokens, of the end of the text |
 | `Lexer.NAME` | Id of the rule `name`. Names are converted to upper case |
-| `Lexer.FRAG` | Id of a character that no rule matches |
+| `Lexer.FRAG` | Id of a part of the text that no rule matches |
 
 A token is an object:
 
@@ -122,7 +121,7 @@ A token is an object:
 ```js
 { ids: [Lexer.NUMBER], text: '2.5', start: 4, line: 1, column: 5 }
 { ids: [Lexer.KEYWORD, Lexer.ID], text: 'if', start: 0, line: 1, column: 1 }   // two rules match
-{ ids: [Lexer.FRAG], text: '?', start: 0, line: 1, column: 1 }                 // no rule matches
+{ ids: [Lexer.FRAG], text: '??', start: 0, line: 1, column: 1 }                // no rule matches
 ```
 
 The order of the ids is not specified, so check them with `token.ids.includes(Lexer.ID)`. To give one rule priority over another, check it first:
@@ -203,8 +202,8 @@ Millions of characters per second, more is better:
 
 | Text | Generated lexer | [Chevrotain](https://github.com/Chevrotain/chevrotain) 13.7 | [Moo](https://github.com/no-context/moo) 0.5 |
 | --- | --- | --- | --- |
-| JSON | **32** | 27 | 11 |
-| Program code | **34** | 20 | 9 |
+| JSON | **28** | 27 | 11 |
+| Program code | **30** | 20 | 9 |
 
 Measured on texts of a million characters with Node.js 24, averages of two runs. All three split the texts into the same tokens. They do not do exactly the same work: Moo and the generated lexer count lines and columns, Chevrotain records only offsets. Your grammar and computer will give other numbers, so run [the benchmark](benchmark/run.ts) yourself:
 
@@ -219,7 +218,13 @@ yarn start
 
 ### How do I skip whitespace and comments?
 
-Give them their own rules and skip these tokens in the loop: `if (token.ids.includes(Lexer.SPACE)) continue;`. Without a rule for spaces every space comes back as `FRAG`.
+Give them their own rules and pass their ids to `init`:
+
+```js
+lexer.init(text, Lexer.SPACE, Lexer.COMMENT);
+```
+
+Without a rule for spaces they come back as `FRAG`.
 
 ### How do I tell keywords from identifiers?
 
@@ -227,7 +232,7 @@ Write both rules, `keyword := if|else` and `id := [a-z]+`. The text `if` gets bo
 
 ### How do I report a syntax error?
 
-A `FRAG` token is a character that no rule matches. The lexer does not stop at it, so your code decides what to do. Its `line` and `column` tell the user where the mistake is.
+A `FRAG` token is a part of the text that no rule matches, up to the next token: `??` is one `FRAG`. The lexer does not stop at it, so your code decides what to do. Its `line` and `column` tell the user where the mistake is.
 
 ### How do I report an unexpected end of the text?
 
@@ -236,14 +241,6 @@ A `FRAG` token is a character that no rule matches. The lexer does not stop at i
 ```js
 const { line, column } = lexer.getPosition();
 throw new Error(`Unexpected end at ${line}:${column}`);
-```
-
-### Why does an emoji come back as two `FRAG` tokens?
-
-A `FRAG` is one UTF-16 code unit, and an emoji takes two. To show the whole character, take it from the text by the position of the first token:
-
-```js
-String.fromCodePoint(text.codePointAt(token.start)) // text is what you passed to init()
 ```
 
 ### How do I get the position of a token?
