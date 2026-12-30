@@ -80,7 +80,7 @@ export const createAutomaton = (grammar: string, name: string): { automaton?: Au
 		const { table: result, errors } = createTransitionTable(...rules.filter(x => x.slice(0, -1).includes(name)).map(rule => (
 			[name, expandReferences(rule[rule.length - 1], expressions, [name])] as [string, string]
 		)));
-		if (errors.length) return { error: errors[0] };
+		if (errors.length) return { error: errors[0].message };
 		table = result;
 	} catch (e) {
 		return { error: String(e) };

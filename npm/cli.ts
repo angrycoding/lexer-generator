@@ -95,7 +95,7 @@ if (!output) {
 		fail(
 			`Error: ${input} has broken rules, ${output} is not written`,
 			...errors.map(error => `  ${error}`),
-			`Syntax of the rules: ${homepage}#grammar`
+			`Syntax of the rules: ${homepage.replace('#readme', '')}#grammar`
 		);
 	}
 

@@ -262,10 +262,11 @@ check(
 	check('positions after init', lexer.nextToken(), { ids: [Lexer.WORD], text: 'd', start: 0, line: 1, column: 1 });
 }
 
-check('error positions', createLexer('a := x\r\n\r\n  b = y\nc := (\nd').errors, [
+check('error positions', createLexer('a := x\r\n\r\n  b = y\n  c, e := ( \nd\n// f\nf := {g} +').errors, [
 	'line 3: b = y: expected "name := expression"',
+	'line 4: c, e := (: expected an expression',
 	'line 5: d: expected "name := expression"',
-	'C := (: expected an expression'
+	'line 7: f := {g} +: unknown rule {g}'
 ]);
 
 // automata for the demo page
@@ -285,7 +286,7 @@ for (const [grammar, name, count, edges] of automatonCases) {
 	)).sort(), [...edges].sort());
 }
 
-check('automaton of a broken rule', createAutomaton('x := (a', 'X').error, 'X := (a: expected )');
+check('automaton of a broken rule', createAutomaton('x := (a', 'X').error, 'expected )');
 check('automaton with too many states', createAutomaton('x := (a|b)*a(a|b){12}', 'X').error, 'more than 200 states');
 check('labels', [
 	[[0, 65535]], [[97, 122]], [[32, 32], [9, 10]], [[48, 57], [65, 90], [95, 95], [97, 122]], [[0, 47], [58, 65535]], [[0, 9], [11, 65535]], [[0xd800, 0xdfff]]

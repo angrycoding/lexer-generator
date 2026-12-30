@@ -79,7 +79,7 @@ How to import a TypeScript lexer depends on what runs your code:
 
 An existing file is overwritten, so change the grammar and not the lexer.
 
-If a rule is broken, the command prints the reason, writes nothing and exits with code 1.
+If a rule is broken, the command prints its line and the reason, such as `line 2: name := (a: expected )`, writes nothing and exits with code 1.
 
 To keep the lexer up to date, install the package with `npm install -D ts-lexer-generator` and add a script to `package.json`:
 
@@ -136,7 +136,7 @@ if (token.ids.includes(Lexer.KEYWORD)) {
 }
 ```
 
-Tokens share the arrays of `ids`, so do not change them. Columns are counted in UTF-16 code units, and `\n`, `\r\n` and `\r` are line breaks. A TypeScript lexer also exports the type `Token`.
+Tokens share the arrays of `ids`, so do not change them: in TypeScript the type is `readonly number[]`, also for your functions that take it. Columns are counted in UTF-16 code units, and `\n`, `\r\n` and `\r` are line breaks. A TypeScript lexer also exports the type `Token`.
 
 Ids change when the grammar changes, so always refer to them by name.
 

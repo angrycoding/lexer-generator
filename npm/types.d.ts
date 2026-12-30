@@ -6,7 +6,7 @@ export type Options = {
 export type Result = {
 	/** Source code of the lexer: an ES module with the class `Lexer` as its default export */
 	code: string,
-	/** Broken rules with the reasons. They are left out of `code`, the other rules keep working */
+	/** Broken rules as `line 2: name := (a: expected )`. They are left out of `code`, the other rules keep working */
 	errors: string[]
 };
 

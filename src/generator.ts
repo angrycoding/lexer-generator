@@ -6,7 +6,8 @@ type TransitionTable = {
 	table: number[],
 	// token name -> id used for it in the table
 	ids: {[name: string]: number},
-	errors: string[]
+	// broken tokens: index in the arguments and the reason
+	errors: Array<{ index: number, message: string }>
 };
 
 // Replaces {name} with the expression of that rule, following nested references.
@@ -26,7 +27,7 @@ export const expandReferences = (expression: string, rules: Map<string, string>,
 
 export const createTransitionTable = (...tokens: Array<[string, string, ...string[]]>): TransitionTable => {
 
-	const errors: string[] = [];
+	const errors: TransitionTable['errors'] = [];
 
 	const nfa: {[key: string]: any[]} = {};
 
@@ -39,14 +40,14 @@ export const createTransitionTable = (...tokens: Array<[string, string, ...strin
 		}
 	}
 
-	for (const token of tokens) {
+	for (const [ index, token ] of tokens.entries()) {
 		const [ expression, ...names ] = token.reverse();
 		try {
 			if (!expression) throw("empty expression");
 			const ast = parseRegExp(expandReferences(expression, rules, names))
 			AST2NFA(ast, 0, names.join(','), nfa);
 		} catch (e) {
-			errors.push(`${names.join(',')} := ${expression}: ${e instanceof Error ? e.message : e}`);
+			errors.push({ index, message: e instanceof Error ? e.message : String(e) });
 		}
 	}
 
@@ -158,12 +159,19 @@ const isComment = (line: string) => line.trim().startsWith('//');
 // [name, ...other names, expression]
 type Rule = [string, string, ...string[]];
 
-export const parseRules = (grammar: string): { rules: Rule[], errors: string[] } => {
+// Lines are counted from 0
+type GrammarError = { line: number, message: string };
+
+const splitLines = (text: string) => text.split(/\r\n|\r|\n/);
+
+// lines: where each of the rules is
+export const parseRules = (grammar: string): { rules: Rule[], lines: number[], errors: GrammarError[] } => {
 
 	const rules: Rule[] = [];
-	const errors: string[] = [];
+	const lines: number[] = [];
+	const errors: GrammarError[] = [];
 
-	grammar.split(/\r\n|\r|\n/).forEach((line, index) => {
+	splitLines(grammar).forEach((line, index) => {
 		if (!line.trim() || isComment(line)) return;
 
 		lexer.init(line);
@@ -171,7 +179,7 @@ export const parseRules = (grammar: string): { rules: Rule[], errors: string[] }
 
 		// ID is everything up to the expression: "name :=" or "name1, name2 :="
 		if (!token?.ids.includes(Lexer.ID)) {
-			errors.push(`line ${index + 1}: ${line.trim()}: expected "name := expression"`);
+			errors.push({ line: index, message: 'expected "name := expression"' });
 			return;
 		}
 
@@ -179,16 +187,17 @@ export const parseRules = (grammar: string): { rules: Rule[], errors: string[] }
 		const names = start.split(':')[0].split(',').map(x => x.trim().toUpperCase());
 		// the lexer already has FRAG for the characters that no rule matches
 		if (names.includes('FRAG')) {
-			errors.push(`line ${index + 1}: ${line.trim()}: the name FRAG is reserved`);
+			errors.push({ line: index, message: 'the name FRAG is reserved' });
 			return;
 		}
 
 		const contents = line.slice(start.length).replace(/ /g, '');
 		// @ts-ignore
 		rules.push([...names, contents]);
+		lines.push(index);
 	});
 
-	return { rules, errors };
+	return { rules, lines, errors };
 }
 
 // Lines of the table, up to 100 characters each
@@ -213,14 +222,17 @@ export const parseGrammar = (grammar: string, { typescript = true }: Options = {
 
 	const type = (code: string) => typescript ? code : '';
 
-	const { rules: result, errors: syntaxErrors } = parseRules(grammar);
+	const { rules: result, lines, errors: syntaxErrors } = parseRules(grammar);
 	const { table, ids, errors: ruleErrors } = createTransitionTable(...result);
-	const errors = [...syntaxErrors, ...ruleErrors];
+	const source = splitLines(grammar);
+	const errors = [...syntaxErrors, ...ruleErrors.map(({ index, message }) => ({ line: lines[index], message }))]
+		.sort((a, b) => a.line - b.line)
+		.map(({ line, message }) => `line ${line + 1}: ${source[line].trim()}: ${message}`);
 
 	const names = Array.from(new Set(result.flatMap((token: any) => token.slice(1) as string[])));
 
 	// goes to the header of the generated code
-	const description = grammar.trim().split(/\r\n|\r|\n/)
+	const description = splitLines(grammar.trim())
 		.map(line => line.trimEnd())
 		.join('\n')
 		// keep the header open; "\/" means the same as "/" in a grammar

@@ -88,7 +88,7 @@ console.log(token?.text, lexer.getPosition().column);`);
 	const cli = 'npx ts-lexer-generator';
 	write('broken.grammar', 'a := (b\nid = x\n');
 	write('empty.grammar', '// nothing\n');
-	fails(`${cli} broken.grammar -o broken.ts`, 'A := (b: expected )', 'line 2: id = x: expected "name := expression"');
+	fails(`${cli} broken.grammar -o broken.ts`, 'line 1: a := (b: expected )', 'line 2: id = x: expected "name := expression"', 'angrycoding/lexer-generator#grammar');
 	fails(`${cli} empty.grammar -o broken.ts`, 'has no rules');
 	fails(`${cli} missing.grammar -o broken.ts`, 'cannot read the grammar');
 	fails(`${cli} tokens.grammar -o broken.txt`, '.ts, .mts, .js, .mjs');
